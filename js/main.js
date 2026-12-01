@@ -1,0 +1,1404 @@
+// ============================================================
+// 恋爱宇宙 · 主逻辑
+// 分区导航 / 全部功能 / 通用内容编辑器（添加·编辑·删除）
+// ============================================================
+(function () {
+  'use strict';
+
+  /* ---------------- 基础工具 ---------------- */
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const pad2 = n => String(n).padStart(2, '0');
+  const DAY = 86400000;
+
+  function todayStr(d) {
+    const x = d ? new Date(d) : new Date();
+    return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`;
+  }
+  function parseDate(s) {
+    if (!s) return null;
+    const m = String(s).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function fmtDate(v) {
+    if (!v) return '';
+    const d = (v instanceof Date) ? v : parseDate(v);
+    if (!d) return String(v);
+    return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+  }
+  function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  /* ---------------- 配置读写 ---------------- */
+  const DEFAULT = clone(window.CONFIG || {});
+  const STORE_KEY = 'love_universe_config_v1';
+  let C = loadConfig();
+  let currentView = 'home';
+  let start = new Date(C.startDate).getTime();
+  if (isNaN(start)) start = 0;
+
+  function deepMerge(base, over) {
+    if (Array.isArray(over)) return over.slice();
+    if (!over || typeof over !== 'object') return over === undefined ? base : over;
+    const out = (base && typeof base === 'object' && !Array.isArray(base)) ? Object.assign({}, base) : {};
+    Object.keys(over).forEach(k => {
+      const b = out[k], o = over[k];
+      out[k] = (o && typeof o === 'object' && !Array.isArray(o) && b && typeof b === 'object' && !Array.isArray(b))
+        ? deepMerge(b, o) : o;
+    });
+    return out;
+  }
+  function normalize(c) {
+    ['anniversaries', 'countdowns', 'photos', 'moments', 'moods', 'letters',
+      'checklist', 'wishes', 'songs', 'movies', 'quotes', 'lucks', 'wheelOptions']
+      .forEach(k => { if (!Array.isArray(c[k])) c[k] = []; });
+    c.quiz = c.quiz || {};
+    if (!Array.isArray(c.quiz.questions)) c.quiz.questions = [];
+    c.cover = c.cover || {};
+    c.accessGate = c.accessGate || {};
+    c.publish = c.publish || {};
+    return c;
+  }
+  function loadConfig() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) return normalize(deepMerge(clone(DEFAULT), JSON.parse(raw)));
+    } catch (e) { /* localStorage 不可用就用默认值 */ }
+    return normalize(clone(DEFAULT));
+  }
+  function saveConfig() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(C));
+    } catch (e) {
+      toast('本地存储满了：照片太多。请点「导出 data.js」保存，或删掉一些照片');
+    }
+  }
+
+  /* ---------------- 小提示 / 撒花 / 灯箱 ---------------- */
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  function confetti() {
+    const box = $('confetti'), colors = ['#ffffff', '#e8ebef', '#c8ced6', '#e6d9bc', '#9aa3ae'];
+    for (let i = 0; i < 80; i++) {
+      const el = document.createElement('i');
+      el.style.left = Math.random() * 100 + '%'; el.style.top = '-10px';
+      el.style.background = colors[i % colors.length];
+      el.style.animationDuration = (2 + Math.random() * 2) + 's';
+      el.style.animationDelay = (Math.random() * .5) + 's';
+      box.appendChild(el); setTimeout(() => el.remove(), 4500);
+    }
+  }
+  function openLightbox(p) {
+    if (!p) return;
+    const img = $('lightboxImg');
+    img.onerror = () => { img.onerror = null; img.src = window.makePlaceholder(0, p.caption); };
+    img.src = p.file || p.src || '';
+    $('lightboxCaption').textContent = [(p.caption || ''), p.date ? fmtDate(p.date) : ''].filter(Boolean).join(' · ');
+    $('lightbox').classList.add('show');
+  }
+  $('lightboxClose').onclick = () => $('lightbox').classList.remove('show');
+  $('lightbox').onclick = e => { if (e.target === $('lightbox')) $('lightbox').classList.remove('show'); };
+
+  /* ---------------- 视图清单 ---------------- */
+  const GROUPS = ['我们的时间', '我们的回忆', '一起做的事', '一起玩'];
+  const VIEWS = [
+    { id: 'home', name: '我们的日子', icon: '◷', en: 'OUR DAYS', desc: '从在一起那天起的每一秒', g: 0 },
+    { id: 'anniversaries', name: '纪念日', icon: '✧', en: 'DATES', desc: '大大小小值得记住的日子', g: 0 },
+    { id: 'calendar', name: '恋爱日历', icon: '▤', en: 'CALENDAR', desc: '有记录的日子会亮起来', g: 0 },
+    { id: 'moments', name: '恋爱点滴', icon: '✎', en: 'DIARY', desc: '每个日期后面，都是我们的故事', g: 1 },
+    { id: 'universe', name: '照片宇宙', icon: '◎', en: 'UNIVERSE', desc: '围着你转的每颗星都是照片', g: 1 },
+    { id: 'mood', name: '心情日记', icon: '☺', en: 'MOOD', desc: '今天她是什么心情', g: 1 },
+    { id: 'letters', name: '悄悄话', icon: '✉', en: 'LETTERS', desc: '想对你说，但没说出口的话', g: 1 },
+    { id: 'memoir', name: '回忆录', icon: '❧', en: 'MEMOIR', desc: '把所有点滴装订成我们的书', g: 1 },
+    { id: 'checklist', name: '恋爱清单', icon: '☑', en: 'BUCKET LIST', desc: '做过的事，和还没做的事', g: 2 },
+    { id: 'wishlist', name: '心愿单', icon: '♡', en: 'WISHLIST', desc: '想给你的，想一起去的', g: 2 },
+    { id: 'songs', name: '我们的歌', icon: '♪', en: 'SONGS', desc: '每一首，都是一段回忆', g: 2 },
+    { id: 'movies', name: '一起看的电影', icon: '▷', en: 'MOVIES', desc: '光暗下来的那两个小时', g: 2 },
+    { id: 'quiz', name: '我们的问答', icon: '✦', en: 'QUIZ', desc: '答对全部，有惊喜等着你', g: 3 },
+    { id: 'memory', name: '记忆翻牌', icon: '▣', en: 'MEMORY', desc: '把我们的照片翻成一对一对', g: 3 },
+    { id: 'wheel', name: '命运转盘', icon: '✺', en: 'WHEEL', desc: '选不出来的时候，交给宇宙', g: 3 },
+    { id: 'luck', name: '恋爱签', icon: '☾', en: 'LUCK', desc: '每天一签，今天也顺顺利利', g: 3 }
+  ];
+
+  /* ---------------- 答案门 ---------------- */
+  (function initGate() {
+    const gate = $('gate'), cfg = (window.CONFIG && window.CONFIG.accessGate) || {};
+    if (!cfg.enabled || !cfg.answer) { gate.style.display = 'none'; return; }
+    if (sessionStorage.getItem('love_gate_ok') === '1') { gate.style.display = 'none'; return; }
+    $('gateQuestion').textContent = cfg.question || '只有我们知道的答案';
+    const norm = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+    function submit() {
+      const val = norm($('gateInput').value);
+      if (!val) { $('gateErr').textContent = '先输入点什么吧'; return; }
+      const list = (Array.isArray(cfg.answers) ? cfg.answers : []).concat(cfg.answer ? [cfg.answer] : []);
+      if (list.some(a => norm(a) === val && norm(a) !== '')) {
+        sessionStorage.setItem('love_gate_ok', '1');
+        gate.style.opacity = '0';
+        setTimeout(() => { gate.style.display = 'none'; }, 500);
+      } else {
+        $('gateErr').textContent = cfg.hintWrong || '不对哦，再想想';
+        $('gateInput').value = '';
+      }
+    }
+    $('gateBtn').onclick = submit;
+    $('gateInput').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  })();
+
+  /* ---------------- 导航（总览卡片 + 顶部标签） ---------------- */
+  function buildNav() {
+    $('tabs').innerHTML = VIEWS.map(v =>
+      `<button class="tab" data-view="${v.id}">${v.icon} ${v.name}</button>`).join('');
+    let idx = 0;
+    $('hubBody').innerHTML = GROUPS.map((g, gi) => {
+      const items = VIEWS.filter(v => v.g === gi);
+      if (!items.length) return '';
+      idx++;
+      return `<div class="hub-group">
+        <div class="hub-group-head"><span class="hub-gnum">${pad2(idx)}</span><h3>${g}</h3><i></i></div>
+        <div class="hub-cards">${items.map(v => `
+          <button class="hub-card" data-view="${v.id}">
+            <div class="hub-icon">${v.icon}</div>
+            <div class="hub-index">${v.en}</div>
+            <div class="hub-name">${v.name}</div>
+            <div class="hub-desc">${v.desc}</div>
+            <div class="hub-arrow">进入 →</div>
+          </button>`).join('')}</div>
+      </div>`;
+    }).join('');
+    document.querySelectorAll('[data-view]').forEach(el => {
+      el.onclick = () => showView(el.dataset.view);
+    });
+  }
+
+  function showView(view) {
+    currentView = view;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+    $('hub').classList.remove('active');
+    $('app').classList.add('active');
+    const v = VIEWS.find(x => x.id === view);
+    if (v) $('appBrand').textContent = `${C.herName || ''} · ${v.name}`;
+    const tab = document.querySelector('.tab.active');
+    if (tab && tab.scrollIntoView) tab.scrollIntoView({ block: 'nearest', inline: 'center' });
+    renderView(view);
+  }
+
+  function renderView(view) {
+    const fn = RENDER[view];
+    if (typeof fn === 'function') { try { fn(); } catch (e) { console.error(view, e); } }
+  }
+
+  /* ---------------- 01 我们的日子 ---------------- */
+  function tick() {
+    if (!start) return;
+    const diff = Math.max(0, Date.now() - start);
+    setNum('days', Math.floor(diff / DAY));
+    setNum('hours', Math.floor(diff / 3600000) % 24);
+    setNum('mins', Math.floor(diff / 60000) % 60);
+    setNum('secs', Math.floor(diff / 1000) % 60);
+  }
+  function setNum(id, n) {
+    const el = $(id), v = String(n).padStart(2, '0');
+    if (el && el.textContent !== v) el.textContent = v;
+  }
+
+  function quoteOfDay() {
+    const list = (C.quotes || []).filter(q => q && q.text);
+    if (!list.length) return { text: '想写一句只属于我们的话。', by: '' };
+    const d = new Date();
+    const doy = Math.floor((startOfDay(d) - new Date(d.getFullYear(), 0, 0)) / DAY);
+    return list[doy % list.length];
+  }
+  function randomQuote() {
+    const list = (C.quotes || []).filter(q => q && q.text);
+    if (!list.length) return { text: '去「管理设置」里加几句情话吧。', by: '' };
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  const MILESTONES = [100, 200, 300, 365, 400, 500, 520, 666, 730, 888, 999, 1000, 1095, 1314, 1500, 2000, 3000];
+
+  function upcomingAnniversary() {
+    const now = startOfDay(new Date());
+    let best = null;
+    (C.anniversaries || []).forEach(a => {
+      const d0 = parseDate(a.date); if (!d0) return;
+      let d = startOfDay(d0);
+      if (a.repeat === 'yearly') {
+        d.setFullYear(now.getFullYear());
+        if (d < now) d.setFullYear(now.getFullYear() + 1);
+      }
+      const days = Math.round((d - now) / DAY);
+      if (days < 0) return;
+      if (!best || days < best.days) best = { days, title: a.title, emoji: a.emoji, dateText: fmtDate(d) };
+    });
+    return best;
+  }
+
+  function renderHome() {
+    $('homeTitle').textContent = '我们已经相爱';
+    $('homeNote').textContent = C.homeNote || (C.cover && C.cover.subtitle) || '';
+    $('homeDate').textContent = start ? '从 ' + fmtDate(new Date(start)) + ' 开始' : '';
+
+    const togetherDays = start ? Math.floor(Math.max(0, Date.now() - start) / DAY) : 0;
+    const stats = [
+      ['在一起', togetherDays + ' 天'],
+      ['恋爱点滴', (C.moments || []).length + ' 条'],
+      ['照片', (C.photos || []).length + ' 张'],
+      ['完成清单', (C.checklist || []).filter(x => x.done).length + ' 件']
+    ];
+    $('homeStats').innerHTML = stats.map(([l, v]) =>
+      `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+
+    const q = quoteOfDay();
+    const nx = upcomingAnniversary();
+    const recent = (C.moments || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+
+    $('homeCards').innerHTML = `
+      <div class="home-card">
+        <div class="hc-label">今日情话</div>
+        <p class="hc-quote" id="homeQuote">${esc(q.text)}</p>
+        <div class="hc-foot"><span>${esc(q.by || '')}</span><button class="hc-btn" id="quoteNext">换一句</button></div>
+      </div>
+      <div class="home-card">
+        <div class="hc-label">下一个纪念日</div>
+        ${nx ? `<p class="hc-big">${nx.days}<small>天</small></p>
+            <p class="hc-sub">${esc(nx.emoji || '✧')} ${esc(nx.title || '')}</p>
+            <p class="hc-mini">${esc(nx.dateText)}</p>`
+        : `<p class="hc-mini">还没有纪念日，去「纪念日」里加一个吧</p>`}
+      </div>
+      <div class="home-card">
+        <div class="hc-label">最近的回忆</div>
+        ${recent ? `<p class="hc-sub">${esc(recent.title || '')}</p>
+            <p class="hc-mini">${esc(fmtDate(recent.date))}</p>
+            <p class="hc-text">${esc((recent.text || '').slice(0, 70))}${(recent.text || '').length > 70 ? '…' : ''}</p>`
+        : `<p class="hc-mini">还没有记录，去「恋爱点滴」写第一条吧</p>`}
+      </div>`;
+
+    const qb = $('quoteNext');
+    if (qb) qb.onclick = () => { $('homeQuote').textContent = randomQuote().text; };
+  }
+
+  /* ---------------- 02 纪念日 / 倒计时 ---------------- */
+  const editBtn = (list, i) => `<button class="item-edit" data-edit="${list}:${i}" title="编辑">✎</button>`;
+
+  function renderAnniversaries() {
+    const box = $('annivList');
+    const now = startOfDay(new Date());
+    const items = [];
+
+    (C.anniversaries || []).forEach((a, idx) => {
+      const d0 = parseDate(a.date); if (!d0) return;
+      let d = startOfDay(d0);
+      if (a.repeat === 'yearly') {
+        d.setFullYear(now.getFullYear());
+        if (d < now) d.setFullYear(now.getFullYear() + 1);
+      }
+      items.push({
+        kind: 'anniv', idx, days: Math.round((d - now) / DAY),
+        emoji: a.emoji || '✧', title: a.title || '', desc: a.desc || '',
+        dateText: fmtDate(d) + (a.repeat === 'yearly' ? ' · 每年' : '')
+      });
+    });
+
+    if (start) {
+      const ms = MILESTONES.map(n => {
+        const d = new Date(start + n * DAY); d.setHours(0, 0, 0, 0);
+        return { kind: 'milestone', days: Math.round((d - now) / DAY), emoji: '✦',
+          title: `在一起 ${n} 天`, desc: '自动计算的里程碑', dateText: fmtDate(d) };
+      }).filter(x => x.days >= -45).sort((a, b) => a.days - b.days).slice(0, 5);
+      ms.forEach(x => items.push(x));
+    }
+
+    const up = items.filter(x => x.days >= 0).sort((a, b) => a.days - b.days);
+    const past = items.filter(x => x.days < 0).sort((a, b) => b.days - a.days);
+    const all = up.concat(past);
+
+    if (!all.length) {
+      box.innerHTML = '<p class="empty-note">还没有纪念日，点上面「添加纪念日」吧</p>';
+    } else {
+      box.innerHTML = all.map(x => {
+        const label = x.days === 0 ? '就是今天' : x.days > 0 ? `还有 ${x.days} 天` : `已过去 ${-x.days} 天`;
+        return `<div class="anniv-card ${x.days >= 0 ? 'upcoming' : 'past'} ${x.kind === 'milestone' ? 'milestone' : ''}">
+          <div class="anniv-emoji">${esc(x.emoji)}</div>
+          <div class="anniv-body">
+            <div class="anniv-date">${esc(x.dateText)}</div>
+            <div class="anniv-title">${esc(x.title)}</div>
+            <div class="anniv-desc">${esc(x.desc)}</div>
+          </div>
+          <div class="anniv-count">${label}</div>
+          ${x.kind === 'anniv' ? editBtn('anniversaries', x.idx) : ''}
+        </div>`;
+      }).join('');
+    }
+
+    const cbox = $('countdownList');
+    const cds = (C.countdowns || []).map((c, i) => {
+      const d = parseDate(c.date); if (!d) return null;
+      return { c, i, days: Math.round((startOfDay(d) - now) / DAY), dateText: fmtDate(d) };
+    }).filter(Boolean).sort((a, b) => a.days - b.days);
+
+    cbox.innerHTML = cds.length ? cds.map(({ c, i, days, dateText }) => `
+      <div class="cd-item ${days >= 0 ? '' : 'past'}">
+        <div class="cd-emoji">${esc(c.emoji || '⏳')}</div>
+        <div class="cd-body">
+          <div class="cd-title">${esc(c.title || '')}</div>
+          <div class="cd-desc">${esc(dateText)} · ${esc(c.desc || '')}</div>
+        </div>
+        <div class="cd-num">${days >= 0 ? days + ' <small>天</small>' : '已过'}</div>
+        ${editBtn('countdowns', i)}
+      </div>`).join('')
+      : '<p class="empty-note">还没有倒计时，点「添加倒计时」加一个</p>';
+  }
+
+  /* ---------------- 03 恋爱日历 ---------------- */
+  let calY = new Date().getFullYear(), calM = new Date().getMonth();
+
+  function dayMap() {
+    const map = {};
+    const put = (key, ev) => { (map[key] = map[key] || []).push(ev); };
+    (C.moments || []).forEach(m => {
+      const k = (m.date || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) put(k, { type: 'moment', title: m.title, text: m.text, photos: m.photos || [] });
+    });
+    (C.moods || []).forEach(m => {
+      const k = (m.date || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) put(k, { type: 'mood', title: m.mood, text: m.text });
+    });
+    (C.anniversaries || []).forEach(a => {
+      const k = (a.date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+      if (a.repeat === 'yearly') {
+        for (let y = 2000; y <= 2100; y++) put(`${y}-${k.slice(5)}`, { type: 'anniv', title: a.title, text: a.desc, emoji: a.emoji });
+      } else {
+        put(k, { type: 'anniv', title: a.title, text: a.desc, emoji: a.emoji });
+      }
+    });
+    // 在一起的天数标记
+    if (start) {
+      const d = new Date(start); const t = todayStr();
+      put(t, { type: 'today', title: '今天', text: '又和你过了一天' });
+      void d;
+    }
+    return map;
+  }
+
+  function renderCalendar() {
+    const map = dayMap();
+    const first = new Date(calY, calM, 1);
+    const startDow = first.getDay();
+    const daysIn = new Date(calY, calM + 1, 0).getDate();
+    $('calTitle').textContent = `${calY} 年 ${calM + 1} 月`;
+
+    const heads = ['日', '一', '二', '三', '四', '五', '六']
+      .map(h => `<div class="cal-dow">${h}</div>`).join('');
+    let cells = '';
+    for (let i = 0; i < startDow; i++) cells += '<div class="cal-cell blank"></div>';
+    const todayKey = todayStr();
+    for (let d = 1; d <= daysIn; d++) {
+      const key = `${calY}-${pad2(calM + 1)}-${pad2(d)}`;
+      const evs = map[key] || [];
+      const types = [...new Set(evs.map(e => e.type))];
+      cells += `<button class="cal-cell ${key === todayKey ? 'today' : ''} ${evs.length ? 'has' : ''}" data-day="${key}">
+        <span class="cal-num">${d}</span>
+        <span class="cal-dots">${types.slice(0, 3).map(t => `<i class="dot ${t}"></i>`).join('')}</span>
+      </button>`;
+    }
+    $('calGrid').innerHTML = heads + cells;
+    $('calGrid').querySelectorAll('[data-day]').forEach(btn => {
+      btn.onclick = () => showDay(btn.dataset.day, map);
+    });
+    $('calDetail').innerHTML = '<p class="cal-hint">点一个日子，看看那天发生了什么</p>';
+  }
+  function showDay(key, map) {
+    const evs = (map || dayMap())[key] || [];
+    if (!evs.length) { $('calDetail').innerHTML = `<p class="cal-hint">${esc(fmtDate(key))}，这天还没有记录</p>`; return; }
+    $('calDetail').innerHTML = `<h4 class="cal-detail-date">${esc(fmtDate(key))}</h4>` + evs.map(e => {
+      if (e.type === 'moment') {
+        return `<div class="cal-ev"><span class="cal-ev-tag">点滴</span><b>${esc(e.title || '')}</b><p>${esc((e.text || '').slice(0, 120))}</p>
+          ${(e.photos || []).length ? `<div class="cal-ev-photos">${e.photos.slice(0, 4).map(s => `<img src="${esc(s)}" alt="">`).join('')}</div>` : ''}</div>`;
+      }
+      if (e.type === 'mood') return `<div class="cal-ev"><span class="cal-ev-tag">心情</span><b>${esc(e.title || '')}</b><p>${esc(e.text || '')}</p></div>`;
+      if (e.type === 'anniv') return `<div class="cal-ev"><span class="cal-ev-tag">纪念</span><b>${esc(e.emoji || '')} ${esc(e.title || '')}</b><p>${esc(e.text || '')}</p></div>`;
+      return `<div class="cal-ev"><span class="cal-ev-tag">今天</span><b>${esc(e.title || '')}</b><p>${esc(e.text || '')}</p></div>`;
+    }).join('');
+  }
+  $('calPrev').onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } renderCalendar(); };
+  $('calNext').onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCalendar(); };
+
+  /* ---------------- 04 恋爱点滴 ---------------- */
+  function renderMoments() {
+    const box = $('momentsList');
+    const list = (C.moments || []).map((m, i) => ({ m, i }))
+      .sort((a, b) => (b.m.date || '').localeCompare(a.m.date || ''));
+    if (!list.length) {
+      box.innerHTML = '<p class="empty-note">还没有点滴，点上面「记录今天」写第一条吧</p>';
+      return;
+    }
+    box.innerHTML = list.map(({ m, i }) => {
+      const photos = (m.photos || []).map((src, k) =>
+        `<img class="moment-photo" src="${esc(src)}" alt="" loading="lazy" data-m="${i}" data-k="${k}"
+           onerror="this.onerror=null;this.src='${window.makePlaceholder(k, m.title)}'">`).join('');
+      return `<article class="moment">
+        <div class="moment-date">${esc(fmtDate(m.date))}${editBtn('moments', i)}</div>
+        <div class="moment-content">
+          <h3>${esc(m.title || '')}</h3>
+          <p>${esc(m.text || '').replace(/\n/g, '<br>')}</p>
+          ${photos ? `<div class="moment-photos">${photos}</div>` : ''}
+        </div>
+      </article>`;
+    }).join('');
+    box.querySelectorAll('.moment-photo').forEach(img => {
+      img.onclick = () => {
+        const m = (C.moments || [])[+img.dataset.m];
+        if (m && m.photos && m.photos[+img.dataset.k]) {
+          openLightbox({ file: m.photos[+img.dataset.k], caption: m.title, date: m.date });
+        }
+      };
+    });
+  }
+
+  /* ---------------- 05 照片宇宙 ---------------- */
+  let universeStarted = false, universeDirty = false;
+
+  function universeCountText() {
+    return `${(C.photos || []).length} 张照片 · 点星星看大图`;
+  }
+  function startUniverse() {
+    if (!window.LoveUniverse) return;
+    const canvas = $('universeCanvas');
+    if (!canvas || !canvas.getBoundingClientRect().width) { universeDirty = true; return; }
+    window.LoveUniverse(canvas, C.photos || [], C.herName || '她', openLightbox);
+    universeStarted = true; universeDirty = false;
+  }
+  function renderUniverse() {
+    $('finalMessage').textContent = C.finalMessage || '';
+    const c = $('universeCount'); if (c) c.textContent = universeCountText();
+    if (!universeStarted || universeDirty) requestAnimationFrame(startUniverse);
+  }
+  function bindUniverseUpload() {
+    const inp = $('universeUpload'); if (!inp) return;
+    inp.onchange = () => {
+      const files = [...inp.files].filter(f => f.type.startsWith('image/'));
+      if (!files.length) return;
+      toast('正在处理照片…');
+      Promise.all(files.map(fileToDataUrl)).then(urls => {
+        C.photos = C.photos || [];
+        urls.filter(Boolean).forEach(url => C.photos.push({ file: url, caption: '', date: todayStr() }));
+        saveConfig(); inp.value = '';
+        const cc = $('universeCount'); if (cc) cc.textContent = universeCountText();
+        universeDirty = true; startUniverse();
+        toast(`已添加 ${urls.filter(Boolean).length} 张照片`);
+      });
+    };
+  }
+
+  /* ---------------- 06 心情日记 ---------------- */
+  const MOODS = ['🥰', '😊', '😌', '😐', '🥲', '😔', '😤', '😴', '🤒', '🥳'];
+
+  function renderMood() {
+    $('moodPicker').innerHTML = MOODS.map(m =>
+      `<button class="mood-btn" data-mood="${m}" title="记下今天的心情">${m}</button>`).join('');
+    $('moodPicker').querySelectorAll('[data-mood]').forEach(b => {
+      b.onclick = () => openEditor('moods', -1, { date: todayStr(), mood: b.dataset.mood, text: '' });
+    });
+
+    const list = (C.moods || []).map((m, i) => ({ m, i }))
+      .sort((a, b) => (b.m.date || '').localeCompare(a.m.date || ''));
+
+    // 最近 30 天的心情分布
+    const counts = {};
+    list.forEach(({ m }) => { if (m.mood) counts[m.mood] = (counts[m.mood] || 0) + 1; });
+    const keys = Object.keys(counts);
+    const max = Math.max(1, ...keys.map(k => counts[k]));
+    $('moodChart').innerHTML = keys.length
+      ? keys.map(k => `<div class="mood-bar"><span class="mb-emoji">${esc(k)}</span>
+          <i style="width:${Math.round(counts[k] / max * 100)}%"></i>
+          <span class="mb-num">${counts[k]}</span></div>`).join('')
+      : '<p class="cal-hint">还没有心情记录，点上面的表情记一下</p>';
+
+    $('moodList').innerHTML = list.length ? list.slice(0, 60).map(({ m, i }) => `
+      <div class="mood-item">
+        <span class="mi-emoji">${esc(m.mood || '·')}</span>
+        <div class="mi-body">
+          <div class="mi-date">${esc(fmtDate(m.date))}</div>
+          ${m.text ? `<div class="mi-text">${esc(m.text)}</div>` : ''}
+        </div>
+        ${editBtn('moods', i)}
+      </div>`).join('')
+      : '<p class="empty-note">还没有心情记录</p>';
+  }
+
+  /* ---------------- 07 悄悄话 ---------------- */
+  function renderLetters() {
+    const box = $('letterList');
+    const list = (C.letters || []).map((l, i) => ({ l, i }))
+      .sort((a, b) => (b.l.date || '').localeCompare(a.l.date || ''));
+    box.innerHTML = list.length ? list.map(({ l, i }) => `
+      <article class="letter">
+        <div class="letter-top"><span class="letter-date">${esc(fmtDate(l.date))}</span>
+          <span class="letter-from">${esc(l.from || '我')}</span>${editBtn('letters', i)}</div>
+        <h3>${esc(l.title || '')}</h3>
+        <p>${esc(l.text || '').replace(/\n/g, '<br>')}</p>
+      </article>`).join('')
+      : '<p class="empty-note">还没有悄悄话，点「写一封」说点什么吧</p>';
+  }
+
+  /* ---------------- 08 回忆录 ---------------- */
+  function memoirMarkdown() {
+    const ms = (C.moments || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    let md = `# ${C.herName || ''} & ${C.myName || ''} 的回忆录\n\n`;
+    md += `从 ${fmtDate(C.startDate)} 开始 · 共 ${ms.length} 篇\n\n`;
+    let year = null;
+    ms.forEach(m => {
+      const d = parseDate(m.date);
+      const y = d ? d.getFullYear() : '';
+      if (y !== year) { year = y; md += `\n## ${y} 年\n\n`; }
+      md += `### ${fmtDate(m.date)} · ${m.title || ''}\n\n${m.text || ''}\n\n`;
+      if ((m.photos || []).length) md += `_（这天有 ${m.photos.length} 张照片）_\n\n`;
+    });
+    if ((C.letters || []).length) {
+      md += `\n## 悄悄话\n\n`;
+      C.letters.forEach(l => { md += `### ${fmtDate(l.date)} · ${l.title || ''}\n\n${l.text || ''}\n\n`; });
+    }
+    return md;
+  }
+
+  function renderMemoir() {
+    const ms = (C.moments || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const box = $('memoirBody');
+    if (!ms.length) {
+      box.innerHTML = '<p class="empty-note">还没有点滴可以装订，先去「恋爱点滴」写几篇</p>';
+      return;
+    }
+    let html = `<div class="memoir-cover">
+      <div class="memoir-title">${esc(C.herName || '')} &amp; ${esc(C.myName || '')}</div>
+      <div class="memoir-sub">我们的回忆录</div>
+      <div class="memoir-meta">从 ${esc(fmtDate(C.startDate))} 开始 · 共 ${ms.length} 篇</div>
+    </div>`;
+    let year = null;
+    ms.forEach(m => {
+      const d = parseDate(m.date);
+      const y = d ? d.getFullYear() : '—';
+      if (y !== year) {
+        if (year !== null) html += '</div>';
+        year = y;
+        html += `<div class="memoir-year"><h3>${y} 年</h3>`;
+      }
+      html += `<div class="memoir-entry">
+        <div class="me-date">${esc(fmtDate(m.date))}</div>
+        <h4>${esc(m.title || '')}</h4>
+        <p>${esc(m.text || '').replace(/\n/g, '<br>')}</p>
+      </div>`;
+    });
+    if (year !== null) html += '</div>';
+    box.innerHTML = html;
+  }
+
+  $('memoirExport').onclick = () => {
+    const text = memoirMarkdown();
+    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '我们的回忆录.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('已导出 Markdown，可以自己保存或打印');
+  };
+  $('memoirPrint').onclick = () => window.print();
+
+  /* ---------------- 09 恋爱清单 ---------------- */
+  function renderChecklist() {
+    const box = $('checklist'), list = C.checklist || [];
+    const done = list.filter(x => x.done).length;
+    $('checklistStat').textContent = `已完成 ${done} / ${list.length} 件 —— 剩下的，慢慢和你一起完成`;
+    const bar = $('checkBar');
+    if (bar) bar.style.width = (list.length ? Math.round(done / list.length * 100) : 0) + '%';
+
+    box.innerHTML = list.length ? list.map((x, i) => `
+      <label class="check-item ${x.done ? 'done' : ''}">
+        <input type="checkbox" data-i="${i}" ${x.done ? 'checked' : ''}>
+        <span class="check-box">${x.done ? '✓' : ''}</span>
+        <span class="check-text">${esc(x.text)}</span>
+        ${editBtn('checklist', i)}
+      </label>`).join('')
+      : '<p class="empty-note">还没有想做的事，点「加一件事」开始吧</p>';
+
+    box.querySelectorAll('input[type=checkbox]').forEach(inp => {
+      inp.onchange = () => {
+        C.checklist[+inp.dataset.i].done = inp.checked;
+        saveConfig(); renderChecklist();
+        toast(inp.checked ? '又完成一件，真好' : '已移回待办');
+      };
+    });
+    box.querySelectorAll('[data-edit]').forEach(el => {
+      el.onclick = e => { e.preventDefault(); e.stopPropagation(); const [l, i] = el.dataset.edit.split(':'); openEditor(l, +i); };
+    });
+  }
+
+  /* ---------------- 10 心愿单 ---------------- */
+  function renderWishlist() {
+    const list = (C.wishes || []).map((w, i) => ({ w, i }));
+    const done = list.filter(x => x.w.done).length;
+    const total = list.reduce((s, x) => s + (Number(x.w.price) || 0), 0);
+    $('wishStat').textContent = `共 ${list.length} 个心愿 · 已实现 ${done} 个` +
+      (total ? ` · 预算合计 ¥${total}` : '');
+
+    const cats = {};
+    list.forEach(({ w, i }) => {
+      const c = w.category || '其他';
+      (cats[c] = cats[c] || []).push({ w, i });
+    });
+    const order = ['礼物', '想去的地方', '想做的事', '其他'];
+    const keys = order.filter(k => cats[k]).concat(Object.keys(cats).filter(k => !order.includes(k)));
+
+    $('wishList').innerHTML = keys.length ? keys.map(k => `
+      <div class="wish-group">
+        <h4 class="wish-cat">${esc(k)}</h4>
+        ${cats[k].map(({ w, i }) => `
+          <div class="wish-item ${w.done ? 'done' : ''}">
+            <button class="wish-check" data-wish="${i}">${w.done ? '✓' : ''}</button>
+            <div class="wish-body">
+              <div class="wish-text">${esc(w.text || '')}</div>
+              <div class="wish-meta">${w.price ? '¥' + w.price : ''}${w.date ? ' · ' + esc(fmtDate(w.date)) : ''}</div>
+            </div>
+            ${editBtn('wishes', i)}
+          </div>`).join('')}
+      </div>`).join('')
+      : '<p class="empty-note">还没有心愿，点「添一个心愿」</p>';
+
+    $('wishList').querySelectorAll('[data-wish]').forEach(btn => {
+      btn.onclick = () => {
+        const i = +btn.dataset.wish;
+        C.wishes[i].done = !C.wishes[i].done;
+        if (C.wishes[i].done && !C.wishes[i].date) C.wishes[i].date = todayStr();
+        saveConfig(); renderWishlist();
+        if (C.wishes[i].done) { confetti(); toast('又一个心愿实现了'); }
+      };
+    });
+  }
+
+  /* ---------------- 11 我们的歌 ---------------- */
+  function renderSongs() {
+    const list = (C.songs || []).map((s, i) => ({ s, i }));
+    $('songList').innerHTML = list.length ? list.map(({ s, i }) => `
+      <div class="song-item">
+        <div class="song-icon">♪</div>
+        <div class="song-body">
+          <div class="song-title">${esc(s.title || '')}</div>
+          <div class="song-artist">${esc(s.artist || '')}</div>
+          ${s.why ? `<div class="song-why">${esc(s.why)}</div>` : ''}
+        </div>
+        ${s.url ? `<a class="song-play" href="${esc(s.url)}" target="_blank" rel="noopener">播放 ↗</a>` : ''}
+        ${editBtn('songs', i)}
+      </div>`).join('')
+      : '<p class="empty-note">还没有歌，点「加一首歌」</p>';
+  }
+
+  /* ---------------- 12 一起看的电影 ---------------- */
+  function renderMovies() {
+    const list = (C.movies || []).map((m, i) => ({ m, i }));
+    const seen = list.filter(x => x.m.status === '已看').length;
+    $('movieStat').textContent = `共 ${list.length} 部 · 已看完 ${seen} 部`;
+    const order = ['想看', '在看', '已看'];
+    const groups = {};
+    list.forEach(({ m, i }) => {
+      const s = m.status || '想看';
+      (groups[s] = groups[s] || []).push({ m, i });
+    });
+    const keys = order.filter(k => groups[k]).concat(Object.keys(groups).filter(k => !order.includes(k)));
+
+    $('movieList').innerHTML = keys.length ? keys.map(k => `
+      <div class="movie-group">
+        <h4 class="wish-cat">${esc(k)} · ${groups[k].length}</h4>
+        <div class="movie-grid">
+          ${groups[k].map(({ m, i }) => `
+            <div class="movie-card">
+              <div class="movie-poster">${esc((m.title || '?').slice(0, 1))}</div>
+              <div class="movie-info">
+                <div class="movie-title">${esc(m.title || '')}</div>
+                <div class="movie-stars">${'★'.repeat(Math.max(0, Math.min(5, Number(m.rating) || 0)))}${'☆'.repeat(Math.max(0, 5 - (Number(m.rating) || 0)))}</div>
+                ${m.note ? `<div class="movie-note">${esc(m.note)}</div>` : ''}
+              </div>
+              ${editBtn('movies', i)}
+            </div>`).join('')}
+        </div>
+      </div>`).join('')
+      : '<p class="empty-note">还没有电影，点「加一部」</p>';
+  }
+
+  /* ---------------- 13 问答 ---------------- */
+  let qi = 0, correct = 0;
+  function renderQuiz() {
+    $('quizTitle').textContent = (C.quiz && C.quiz.title) || '关于我们的小问答';
+    $('quizSubtitle').textContent = (C.quiz && C.quiz.subtitle) || '';
+    qi = 0; correct = 0;
+    const prog = $('progress'); prog.innerHTML = '';
+    (C.quiz.questions || []).forEach(() => prog.appendChild(document.createElement('i')));
+    renderQuestion();
+  }
+  function renderQuestion() {
+    const card = $('quizCard'), prog = $('progress');
+    const qs = (C.quiz && C.quiz.questions) || [];
+    if (!qs.length) { card.innerHTML = '<p class="empty-note">还没有题目，去「管理设置」里加几道</p>'; return; }
+    if (qi >= qs.length) return showResult();
+    const q = qs[qi];
+    card.innerHTML = `<div class="quiz-q">${qi + 1}. ${esc(q.q)}</div>
+      <div class="options">${(q.options || []).map((o, i) =>
+        `<button class="option" data-i="${i}">${esc(o)}</button>`).join('')}</div>
+      <div class="hint" id="hint"></div>`;
+    card.querySelectorAll('.option').forEach(btn => btn.onclick = () => answer(+btn.dataset.i, btn, q));
+    [...prog.children].forEach((el, i) => el.classList.toggle('done', i < correct));
+  }
+  function answer(i, btn, q) {
+    if (btn.classList.contains('correct') || btn.classList.contains('wrong')) return;
+    const hint = $('hint');
+    if (i === Number(q.answer)) {
+      btn.classList.add('correct'); correct++;
+      hint.textContent = '答对啦！';
+      if ($('progress').children[qi]) $('progress').children[qi].classList.add('done');
+      setTimeout(() => { qi++; renderQuestion(); }, 900);
+    } else {
+      btn.classList.add('wrong');
+      hint.textContent = q.hint || (C.quiz && C.quiz.wrongHint) || '';
+    }
+  }
+  function showResult() {
+    const qs = (C.quiz && C.quiz.questions) || [];
+    const perfect = correct === qs.length;
+    $('quizCard').innerHTML = `<div class="result-card">
+      <div class="big">${perfect ? '✦' : '◇'}</div>
+      <p>${perfect ? esc((C.quiz && C.quiz.allCorrect) || '全对了') : `答对了 ${correct}/${qs.length} 题，但你知道我最喜欢你。`}</p>
+      ${perfect ? '<p style="font-size:.85rem;color:var(--muted);margin-top:14px">去「照片宇宙」看看 ✨</p>' : ''}
+    </div>`;
+    if (perfect) confetti();
+  }
+
+  /* ---------------- 14 记忆翻牌 ---------------- */
+  const MEMO_EMOJI = ['🌙', '⭐', '🌸', '☕', '🎧', '🧸', '🍰', '🌈', '🐳', '🕯', '🍒', '🎈'];
+  let memState = null;
+
+  function newMemory() {
+    const photoPool = (C.photos || []).filter(p => p && p.file).map(p => p.file).slice(0, 6);
+    const pool = photoPool.length >= 6
+      ? photoPool.map(src => ({ type: 'img', src }))
+      : MEMO_EMOJI.slice(0, 6).map(s => ({ type: 'emoji', src: s }));
+    const cards = pool.concat(pool)
+      .map((c, i) => ({ key: pool.findIndex(x => x.src === c.src), type: c.type, src: c.src, open: false, done: false, id: i }));
+    shuffle(cards);
+    memState = { cards, flipped: [], moves: 0, lock: false, matched: 0 };
+    drawMemory();
+  }
+  function drawMemory() {
+    if (!memState) return;
+    $('memoryStat').textContent = `步数 ${memState.moves} · 配对 ${memState.matched}/6`;
+    $('memoryGrid').innerHTML = memState.cards.map((c, i) => `
+      <button class="mem-card ${c.open || c.done ? 'open' : ''} ${c.done ? 'done' : ''}" data-c="${i}">
+        <span class="mem-face mem-back">✦</span>
+        <span class="mem-face mem-front">${c.type === 'img'
+        ? `<img src="${esc(c.src)}" alt="">`
+        : esc(c.src)}</span>
+      </button>`).join('');
+    $('memoryGrid').querySelectorAll('[data-c]').forEach(btn => {
+      btn.onclick = () => flipCard(+btn.dataset.c);
+    });
+    if (memState.matched === 6) {
+      $('memoryStat').textContent = `全部配对！用了 ${memState.moves} 步`;
+    }
+  }
+  function flipCard(i) {
+    const s = memState;
+    if (!s || s.lock) return;
+    const c = s.cards[i];
+    if (!c || c.open || c.done) return;
+    c.open = true;
+    s.flipped.push(i);
+    drawMemory();
+    if (s.flipped.length === 2) {
+      s.moves++;
+      const [a, b] = s.flipped;
+      if (s.cards[a].src === s.cards[b].src) {
+        s.cards[a].done = s.cards[b].done = true;
+        s.cards[a].open = s.cards[b].open = false;
+        s.flipped = []; s.matched++;
+        drawMemory();
+        if (s.matched === 6) { confetti(); toast('全部配对成功！'); }
+      } else {
+        s.lock = true;
+        setTimeout(() => {
+          s.cards[a].open = s.cards[b].open = false;
+          s.flipped = []; s.lock = false;
+          drawMemory();
+        }, 700);
+      }
+    }
+  }
+  function renderMemory() { if (!memState) newMemory(); else drawMemory(); }
+  $('memoryRestart').onclick = () => { newMemory(); toast('重新开始'); };
+
+  /* ---------------- 15 命运转盘 ---------------- */
+  let wheelRot = 0, wheelSpinning = false;
+  function wheelOptions() {
+    return (C.wheelOptions || []).map(o => (typeof o === 'string' ? o : o.text)).filter(Boolean);
+  }
+  function renderWheel() {
+    const opts = wheelOptions(), disc = $('wheelDisc');
+    if (!opts.length) {
+      disc.style.background = 'radial-gradient(circle,#2a3038,#12151a)';
+      disc.innerHTML = '<span class="wheel-empty">还没有选项</span>';
+      return;
+    }
+    const n = opts.length, step = 360 / n;
+    const shades = ['#e8ebef', '#c8ced6', '#9aa3ae', '#d8dee7', '#aeb6c1', '#6b7480'];
+    disc.style.background = 'conic-gradient(' +
+      opts.map((_, i) => `${shades[i % shades.length]} ${i * step}deg ${(i + 1) * step}deg`).join(',') + ')';
+    disc.innerHTML = opts.map((o, i) => {
+      const a = i * step + step / 2;
+      return `<span class="wheel-label" style="transform:translate(-50%,-50%) rotate(${a}deg) translateY(-96px) rotate(${-a}deg)">${esc(o)}</span>`;
+    }).join('');
+  }
+  $('wheelSpin').onclick = () => {
+    const opts = wheelOptions();
+    if (!opts.length) return toast('先去管理里加几个选项');
+    if (wheelSpinning) return;
+    wheelSpinning = true;
+    const n = opts.length, step = 360 / n;
+    const t = Math.floor(Math.random() * n);
+    const center = t * step + step / 2;
+    const need = ((-(center + wheelRot)) % 360 + 360) % 360;
+    wheelRot += 360 * 5 + need;
+    const disc = $('wheelDisc');
+    disc.style.transition = 'transform 4s cubic-bezier(.16,.72,.16,1)';
+    disc.style.transform = `rotate(${wheelRot}deg)`;
+    $('wheelResult').textContent = '转…';
+    setTimeout(() => {
+      $('wheelResult').textContent = opts[t];
+      wheelSpinning = false;
+      confetti();
+    }, 4100);
+  };
+
+  /* ---------------- 16 恋爱签 ---------------- */
+  function showLuck(i, pop) {
+    const list = (C.lucks || []) || [];
+    const it = list[i % (list.length || 1)];
+    if (!it) return;
+    $('luckLevel').textContent = it.level || '·';
+    $('luckText').textContent = it.text || '';
+    const stick = $('luckStick');
+    stick.classList.add('open');
+    if (pop) { stick.classList.remove('shake'); void stick.offsetWidth; stick.classList.add('shake'); }
+  }
+  function renderLuck() {
+    const key = 'love_luck_' + todayStr();
+    let i = null;
+    try { i = localStorage.getItem(key); } catch (e) { }
+    if (i !== null && i !== undefined && i !== '') {
+      showLuck(+i);
+      $('luckDraw').textContent = '今天的签';
+    } else {
+      $('luckStick').classList.remove('open');
+      $('luckLevel').textContent = '—';
+      $('luckText').textContent = '摇一摇，抽今天的签';
+      $('luckDraw').textContent = '抽 签';
+    }
+  }
+  $('luckDraw').onclick = () => {
+    const list = C.lucks || [];
+    if (!list.length) return toast('还没有签文，去管理里加几条');
+    const key = 'love_luck_' + todayStr();
+    let saved = null;
+    try { saved = localStorage.getItem(key); } catch (e) { }
+    if (saved !== null && saved !== '' && saved !== undefined) {
+      showLuck(+saved); toast('今天已经抽过啦，明天再来'); return;
+    }
+    const i = Math.floor(Math.random() * list.length);
+    try { localStorage.setItem(key, String(i)); } catch (e) { }
+    showLuck(i, true);
+    $('luckDraw').textContent = '今天的签';
+    confetti();
+  };
+
+  /* ---------------- 通用内容清单定义 ---------------- */
+  const LISTS = {
+    anniversaries: {
+      name: '纪念日', label: x => `${x.emoji || '✧'} ${x.title || x.date || ''}`,
+      fields: [{ k: 'date', l: '日期', t: 'date' }, { k: 'title', l: '名称' }, { k: 'emoji', l: '图标（一个符号）' },
+      { k: 'repeat', l: '重复：yearly 每年 / once 一次' }, { k: 'desc', l: '描述', t: 'textarea' }],
+      blank: () => ({ date: todayStr(), title: '新纪念日', emoji: '✧', repeat: 'once', desc: '' }),
+      items: () => C.anniversaries || (C.anniversaries = [])
+    },
+    countdowns: {
+      name: '倒计时', label: x => `${x.emoji || '⏳'} ${x.title || x.date || ''}`,
+      fields: [{ k: 'date', l: '日期', t: 'date' }, { k: 'title', l: '名称' }, { k: 'emoji', l: '图标' },
+      { k: 'desc', l: '描述', t: 'textarea' }],
+      blank: () => ({ date: todayStr(), title: '新的倒计时', emoji: '⏳', desc: '' }),
+      items: () => C.countdowns || (C.countdowns = [])
+    },
+    moments: {
+      name: '恋爱点滴', label: x => `${x.date || ''} ${x.title || ''}`,
+      fields: [{ k: 'date', l: '日期', t: 'date' }, { k: 'title', l: '标题' },
+      { k: 'text', l: '那天发生了什么', t: 'textarea' }, { k: 'photos', l: '照片', t: 'images' }],
+      blank: () => ({ date: todayStr(), title: '', text: '', photos: [] }),
+      items: () => C.moments || (C.moments = [])
+    },
+    moods: {
+      name: '心情', label: x => `${x.mood || '·'} ${x.date || ''} ${(x.text || '').slice(0, 10)}`,
+      fields: [{ k: 'date', l: '日期', t: 'date' }, { k: 'mood', l: '心情（一个表情）' },
+      { k: 'text', l: '一句话', t: 'textarea' }],
+      blank: () => ({ date: todayStr(), mood: '😊', text: '' }),
+      items: () => C.moods || (C.moods = [])
+    },
+    letters: {
+      name: '悄悄话', label: x => `${x.date || ''} ${x.title || ''}`,
+      fields: [{ k: 'date', l: '日期', t: 'date' }, { k: 'title', l: '标题' }, { k: 'from', l: '署名' },
+      { k: 'text', l: '内容', t: 'textarea' }],
+      blank: () => ({ date: todayStr(), title: '', from: '我', text: '' }),
+      items: () => C.letters || (C.letters = [])
+    },
+    checklist: {
+      name: '恋爱清单', label: x => `${x.done ? '✓ ' : ''}${x.text || ''}`,
+      fields: [{ k: 'text', l: '想做的事' }, { k: 'done', l: '已完成', t: 'bool' }],
+      blank: () => ({ text: '', done: false }),
+      items: () => C.checklist || (C.checklist = [])
+    },
+    wishes: {
+      name: '心愿', label: x => `${x.done ? '✓ ' : ''}${x.text || ''}`,
+      fields: [{ k: 'text', l: '心愿' }, { k: 'category', l: '分类：礼物 / 想去的地方 / 想做的事' },
+      { k: 'price', l: '预算（可空）', t: 'number' }, { k: 'done', l: '已实现', t: 'bool' },
+      { k: 'date', l: '实现日期', t: 'date' }],
+      blank: () => ({ text: '', category: '想做的事', price: 0, done: false, date: '' }),
+      items: () => C.wishes || (C.wishes = [])
+    },
+    songs: {
+      name: '歌', label: x => `${x.title || ''} ${x.artist || ''}`,
+      fields: [{ k: 'title', l: '歌名' }, { k: 'artist', l: '歌手' },
+      { k: 'why', l: '为什么是这首歌', t: 'textarea' }, { k: 'url', l: '链接（可空）' }],
+      blank: () => ({ title: '', artist: '', why: '', url: '' }),
+      items: () => C.songs || (C.songs = [])
+    },
+    movies: {
+      name: '电影', label: x => `${x.title || ''} ${x.status || ''}`,
+      fields: [{ k: 'title', l: '片名' }, { k: 'status', l: '状态：想看 / 在看 / 已看' },
+      { k: 'rating', l: '评分 0-5', t: 'number' }, { k: 'note', l: '一句话', t: 'textarea' }],
+      blank: () => ({ title: '', status: '想看', rating: 0, note: '' }),
+      items: () => C.movies || (C.movies = [])
+    },
+    quotes: {
+      name: '情话', label: x => (x.text || '').slice(0, 18),
+      fields: [{ k: 'text', l: '情话', t: 'textarea' }, { k: 'by', l: '署名' }],
+      blank: () => ({ text: '', by: '我' }),
+      items: () => C.quotes || (C.quotes = [])
+    },
+    lucks: {
+      name: '签文', label: x => `${x.level || ''} ${(x.text || '').slice(0, 14)}`,
+      fields: [{ k: 'level', l: '等级（大吉 / 中吉 / 小吉）' }, { k: 'text', l: '签文', t: 'textarea' }],
+      blank: () => ({ level: '小吉', text: '' }),
+      items: () => C.lucks || (C.lucks = [])
+    },
+    wheelOptions: {
+      name: '转盘选项', label: x => (typeof x === 'string' ? x : x.text) || '',
+      fields: [{ k: 'text', l: '选项' }],
+      blank: () => ({ text: '' }),
+      items: () => C.wheelOptions || (C.wheelOptions = [])
+    },
+    photos: {
+      name: '照片', label: x => (x.caption || '').slice(0, 14) || '照片',
+      fields: [{ k: 'file', l: '照片', t: 'image' }, { k: 'caption', l: '一句话' },
+      { k: 'date', l: '日期', t: 'date' }],
+      blank: () => ({ file: '', caption: '', date: todayStr() }),
+      items: () => C.photos || (C.photos = [])
+    },
+    quizQuestions: {
+      name: '问答题', label: x => (x.q || '').slice(0, 18),
+      fields: [{ k: 'q', l: '题目' }, { k: 'options', l: '选项（每行一个）', t: 'lines' },
+      { k: 'answer', l: '正确答案是第几个（从 0 开始）', t: 'number' }, { k: 'hint', l: '答错时提示' }],
+      blank: () => ({ q: '', options: ['选项一', '选项二'], answer: 0, hint: '' }),
+      items: () => C.quiz.questions || (C.quiz.questions = [])
+    }
+  };
+
+  /* ---------------- 通用编辑器 ---------------- */
+  let editing = null;
+
+  function openEditor(listKey, index, preset) {
+    const def = LISTS[listKey];
+    if (!def) return;
+    const items = def.items();
+    const isNew = index < 0;
+    if (!isNew && !items[index]) return;
+    const draft = isNew ? Object.assign(clone(def.blank ? def.blank() : {}), preset || {}) : clone(items[index]);
+    editing = { listKey, index, draft, isNew, def };
+    $('editorTitle').textContent = (isNew ? '添加' : '编辑') + ' · ' + def.name;
+    $('editorDelete').style.display = isNew ? 'none' : '';
+    renderEditorFields();
+    $('editor').classList.add('show');
+  }
+  function closeEditor() { $('editor').classList.remove('show'); editing = null; }
+
+  function renderEditorFields() {
+    if (!editing) return;
+    const { def, draft } = editing;
+    $('editorFields').innerHTML = def.fields.map(f => {
+      const id = 'ef_' + f.k;
+      const v = draft[f.k];
+      if (f.t === 'textarea') {
+        return `<label class="ef"><span>${esc(f.l)}</span><textarea id="${id}" data-f="${f.k}">${esc(v || '')}</textarea></label>`;
+      }
+      if (f.t === 'bool') {
+        return `<label class="ef ef-bool"><input type="checkbox" id="${id}" data-f="${f.k}" ${v ? 'checked' : ''}><span>${esc(f.l)}</span></label>`;
+      }
+      if (f.t === 'number') {
+        return `<label class="ef"><span>${esc(f.l)}</span><input type="number" id="${id}" data-f="${f.k}" value="${esc(v == null ? '' : v)}"></label>`;
+      }
+      if (f.t === 'lines') {
+        const txt = Array.isArray(v) ? v.join('\n') : (v || '');
+        return `<label class="ef"><span>${esc(f.l)}</span><textarea id="${id}" data-f="${f.k}" data-lines="1">${esc(txt)}</textarea></label>`;
+      }
+      if (f.t === 'image') {
+        return `<div class="ef ef-image">
+          <span>${esc(f.l)}</span>
+          <div class="ef-img-box">${v ? `<img src="${esc(v)}" alt="">` : '<div class="ef-img-empty">还没有照片</div>'}</div>
+          <div class="ef-img-actions">
+            <label class="mpe-upload">＋ 选择照片<input type="file" accept="image/*" data-img="1" data-field="${f.k}"></label>
+            ${v ? `<button type="button" class="btn-s danger small" data-imgclear="${f.k}">清除</button>` : ''}
+          </div>
+        </div>`;
+      }
+      if (f.t === 'images') {
+        const arr = Array.isArray(v) ? v : [];
+        return `<div class="ef ef-image">
+          <span>${esc(f.l)}（可多选）</span>
+          <div class="ef-thumbs">${arr.map((src, k) => `<div class="ef-thumb"><img src="${esc(src)}" alt="">
+            <button type="button" class="mpe-del" data-imgdel="${f.k}:${k}">×</button></div>`).join('') ||
+          '<div class="ef-img-empty">还没有照片</div>'}</div>
+          <div class="ef-img-actions"><label class="mpe-upload">＋ 添加照片
+            <input type="file" accept="image/*" multiple data-img="1" data-field="${f.k}"></label></div>
+        </div>`;
+      }
+      return `<label class="ef"><span>${esc(f.l)}</span><input type="text" id="${id}" data-f="${f.k}" value="${esc(v == null ? '' : v)}"></label>`;
+    }).join('');
+
+    // 普通字段即时写入 draft
+    $('editorFields').querySelectorAll('[data-f]').forEach(inp => {
+      const k = inp.dataset.f;
+      const handler = () => {
+        if (inp.type === 'checkbox') draft[k] = inp.checked;
+        else if (inp.dataset.lines) draft[k] = inp.value.split('\n').map(s => s.trim()).filter(Boolean);
+        else if (inp.type === 'number') draft[k] = inp.value === '' ? 0 : Number(inp.value);
+        else draft[k] = inp.value;
+      };
+      inp.oninput = handler;
+      inp.onchange = handler;
+    });
+    // 单图清除
+    $('editorFields').querySelectorAll('[data-imgclear]').forEach(btn => {
+      btn.onclick = () => { draft[btn.dataset.imgclear] = ''; renderEditorFields(); };
+    });
+    // 多图删除
+    $('editorFields').querySelectorAll('[data-imgdel]').forEach(btn => {
+      btn.onclick = () => {
+        const [field, k] = btn.dataset.imgdel.split(':');
+        if (Array.isArray(draft[field])) draft[field].splice(+k, 1);
+        renderEditorFields();
+      };
+    });
+    // 上传
+    $('editorFields').querySelectorAll('input[data-img]').forEach(inp => {
+      inp.onchange = () => {
+        const files = [...inp.files].filter(f => f.type.startsWith('image/'));
+        if (!files.length) return;
+        const field = inp.dataset.field;
+        const multi = field === 'photos';
+        toast('正在处理照片…');
+        Promise.all(files.map(fileToDataUrl)).then(urls => {
+          const ok = urls.filter(Boolean);
+          if (multi) draft[field] = (Array.isArray(draft[field]) ? draft[field] : []).concat(ok);
+          else draft[field] = ok[0] || '';
+          renderEditorFields();
+          toast(`已加入 ${ok.length} 张`);
+        });
+      };
+    });
+  }
+
+  $('editorSave').onclick = () => {
+    if (!editing) return;
+    const { listKey, index, draft, isNew } = editing;
+    const items = LISTS[listKey].items();
+    if (isNew) items.push(draft); else items[index] = draft;
+    saveConfig(); closeEditor();
+    afterEdit();
+    toast(isNew ? '已添加' : '已保存');
+  };
+  $('editorCancel').onclick = closeEditor;
+  $('editorDelete').onclick = () => {
+    if (!editing) return;
+    const { listKey, index, isNew } = editing;
+    if (isNew) return closeEditor();
+    if (!confirm('确定删除这一条？')) return;
+    LISTS[listKey].items().splice(index, 1);
+    saveConfig(); closeEditor(); afterEdit();
+    toast('已删除');
+  };
+  $('editor').onclick = e => { if (e.target === $('editor')) closeEditor(); };
+
+  function afterEdit() {
+    start = new Date(C.startDate).getTime(); if (isNaN(start)) start = 0;
+    if (currentView === 'universe') { universeDirty = true; }
+    refreshAll();
+    renderView(currentView);
+    if (currentView === 'admin') renderAdmin();
+  }
+
+  /* ---------------- 图片压缩 ---------------- */
+  function fileToDataUrl(file) {
+    return new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const max = 1280;
+          let { width: w0, height: h0 } = img;
+          const scale = Math.min(1, max / Math.max(w0, h0, 1));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(w0 * scale));
+          c.height = Math.max(1, Math.round(h0 * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          try { resolve(c.toDataURL('image/jpeg', .82)); } catch (e) { resolve(reader.result); }
+        };
+        img.onerror = () => resolve(reader.result);
+        img.src = reader.result;
+      };
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ---------------- 委托：所有「＋添加 / ✎编辑」 ---------------- */
+  document.addEventListener('click', e => {
+    const ed = e.target.closest && e.target.closest('[data-edit]');
+    if (ed) {
+      e.preventDefault(); e.stopPropagation();
+      const [l, i] = ed.dataset.edit.split(':');
+      openEditor(l, +i);
+      return;
+    }
+    const nw = e.target.closest && e.target.closest('[data-new]');
+    if (nw) {
+      e.preventDefault(); e.stopPropagation();
+      openEditor(nw.dataset.new, -1);
+    }
+  });
+
+  /* ---------------- 99 管理设置 ---------------- */
+  const SCALARS = [
+    { k: 'herName', l: '她的昵称' },
+    { k: 'myName', l: '我的称呼' },
+    { k: 'startDate', l: '在一起的日期', t: 'datestart' },
+    { k: 'cover.title', l: '封面标题' },
+    { k: 'cover.subtitle', l: '封面副标题' },
+    { k: 'cover.enterText', l: '进入按钮文字' },
+    { k: 'homeNote', l: '首页情话' },
+    { k: 'finalMessage', l: '结尾情话' },
+    { k: 'footer', l: '页脚文字' },
+    { k: 'quiz.title', l: '问答标题' },
+    { k: 'quiz.subtitle', l: '问答副标题' },
+    { k: 'quiz.allCorrect', l: '全对时的话' },
+    { k: 'quiz.wrongHint', l: '答错提示' },
+    { k: 'accessGate.question', l: '答案门问题' },
+    { k: 'accessGate.answer', l: '答案' },
+    { k: 'accessGate.hintWrong', l: '答错提示' },
+    { k: 'publish.herEmail', l: '她的邮箱（发布用）' }
+  ];
+
+  function getPath(path) {
+    return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), C);
+  }
+  function setPath(path, val) {
+    const parts = path.split('.');
+    let o = C;
+    for (let i = 0; i < parts.length - 1; i++) { o[parts[i]] = o[parts[i]] || {}; o = o[parts[i]]; }
+    o[parts[parts.length - 1]] = val;
+  }
+
+  function renderAdmin() {
+    const box = $('adminPanel');
+    const scalarHtml = SCALARS.map(f => {
+      const raw = getPath(f.k);
+      let v = raw == null ? '' : raw;
+      if (f.t === 'datestart') v = String(v).slice(0, 10);
+      return `<label>${esc(f.l)}<input data-scalar="${f.k}" data-t="${f.t || 'text'}" value="${esc(v)}"></label>`;
+    }).join('');
+
+    const listHtml = Object.keys(LISTS).map(key => {
+      if (key === 'quizQuestions' || key === 'photos') return '';
+      const def = LISTS[key];
+      const items = def.items();
+      return `<div class="admin-group">
+        <h3>${esc(def.name)} <span class="admin-count">${items.length}</span>
+          <button class="admin-add" data-new="${key}">+ 添加</button></h3>
+        <div class="chip-list">${items.map((x, i) =>
+        `<button class="chip" data-edit="${key}:${i}">${esc(def.label(x))}</button>`).join('') ||
+        '<span class="admin-hint">还没有内容</span>'}</div>
+      </div>`;
+    }).join('');
+
+    // 问答题目
+    const qs = (C.quiz && C.quiz.questions) || [];
+    const quizHtml = `<div class="admin-group">
+      <h3>问答题目 <span class="admin-count">${qs.length}</span>
+        <button class="admin-add" data-new="quizQuestions">+ 添加</button></h3>
+      <div class="chip-list">${qs.map((q, i) =>
+      `<button class="chip" data-edit="quizQuestions:${i}">${esc((q.q || '').slice(0, 16))}</button>`).join('') ||
+      '<span class="admin-hint">还没有题目</span>'}</div>
+    </div>`;
+
+    const ph = (C.photos || []);
+    const photoHtml = `<div class="admin-group">
+      <h3>照片宇宙 <span class="admin-count">${ph.length}</span>
+        <button class="admin-add" data-new="photos">+ 添加</button></h3>
+      <p class="admin-hint">上传后照片会变成围着中心旋转的星，点开看大图。</p>
+      <div class="chip-list">${ph.map((x, i) =>
+      `<button class="chip chip-photo" data-edit="photos:${i}">
+          <img src="${esc(x.file)}" alt="">${esc((x.caption || '').slice(0, 8))}</button>`).join('') ||
+      '<span class="admin-hint">还没有照片</span>'}</div>
+    </div>`;
+
+    const gateOn = !!(C.accessGate && C.accessGate.enabled);
+
+    box.innerHTML = `
+      <div class="admin-group">
+        <h3>基本信息 &amp; 文案</h3>
+        <div class="admin-grid">${scalarHtml}</div>
+      </div>
+      <div class="admin-group">
+        <h3>答案门</h3>
+        <p class="admin-hint">开启后，打开网站要先答对问题才能进来。</p>
+        <label class="ef ef-bool" style="margin-bottom:14px">
+          <input type="checkbox" id="gateToggle" ${gateOn ? 'checked' : ''}><span>开启答案门</span></label>
+        <div class="admin-grid">
+          <label class="full">可接受的其它答案（每行一个）
+            <textarea id="gateAnswers">${esc((C.accessGate.answers || []).join('\n'))}</textarea></label>
+        </div>
+      </div>
+      ${listHtml}
+      ${quizHtml}
+      ${photoHtml}
+      <div class="admin-group">
+        <h3>数据</h3>
+        <div class="admin-actions" style="margin-top:0">
+          <button class="btn-s" id="adminBackup">备份为 JSON</button>
+          <label class="btn-s ghost" style="display:inline-flex">导入 JSON<input type="file" accept=".json,application/json" id="adminImport" style="display:none"></label>
+        </div>
+        <p class="admin-hint" style="margin-top:14px">改了内容后，点下面的「保存更改」生效；想让所有人看到，还要把「导出 data.js」的文件替换到网站里再发布。</p>
+      </div>`;
+
+    // 标量输入
+    box.querySelectorAll('[data-scalar]').forEach(inp => {
+      inp.oninput = () => {
+        const k = inp.dataset.scalar;
+        if (inp.dataset.t === 'datestart') setPath('startDate', inp.value + 'T00:00:00+08:00');
+        else setPath(k, inp.value);
+      };
+    });
+    // 答案门
+    const gt = $('gateToggle');
+    if (gt) gt.onchange = () => { C.accessGate = C.accessGate || {}; C.accessGate.enabled = gt.checked; };
+    const ga = $('gateAnswers');
+    if (ga) ga.oninput = () => { C.accessGate = C.accessGate || {}; C.accessGate.answers = ga.value.split('\n').map(s => s.trim()).filter(Boolean); };
+    // 备份 / 导入
+    $('adminBackup').onclick = () => {
+      const text = JSON.stringify(C, null, 2);
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = '恋爱手册-备份.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast('已备份为 JSON');
+    };
+    $('adminImport').onchange = () => {
+      const f = $('adminImport').files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          C = normalize(deepMerge(clone(DEFAULT), JSON.parse(r.result)));
+          saveConfig(); refreshAll(); renderAdmin(); renderView(currentView);
+          toast('导入成功');
+        } catch (e) { toast('这个文件读不出来，可能不是合法的 JSON'); }
+      };
+      r.readAsText(f);
+    };
+  }
+
+  /* ---------------- 管理底部按钮 ---------------- */
+  $('adminSave').onclick = () => {
+    saveConfig();
+    start = new Date(C.startDate).getTime(); if (isNaN(start)) start = 0;
+    refreshAll(); renderView(currentView);
+    toast('已保存（本机生效）');
+  };
+  $('adminExport').onclick = () => {
+    const text = 'window.CONFIG = ' + JSON.stringify(C, null, 2) + ';\n';
+    const blob = new Blob([text], { type: 'text/javascript;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'data.js'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('已导出 data.js，替换 website/data.js 后发布即可永久生效');
+  };
+  $('adminReset').onclick = () => {
+    if (!confirm('确定恢复为 data.js 里的默认内容？本机所有修改会被清除。')) return;
+    C = normalize(clone(DEFAULT));
+    saveConfig(); refreshAll(); renderAdmin(); toast('已恢复默认');
+  };
+
+  /* ---------------- 全局刷新 ---------------- */
+  function refreshAll() {
+    document.title = `给 ${C.herName || ''} 的宇宙`;
+    $('heroTitle').textContent = ((C.cover && C.cover.title) || '').replace('{name}', C.herName || '');
+    $('heroSub').textContent = (C.cover && C.cover.subtitle) || '';
+    $('enterBtn').textContent = (C.cover && C.cover.enterText) || '进入我们的故事';
+    const v = VIEWS.find(x => x.id === currentView);
+    $('appBrand').textContent = `${C.herName || ''}${v ? ' · ' + v.name : ''}`;
+    $('hubTitle').textContent = `给${C.herName || ''}的宇宙`;
+    startUniverseDirty();
+  }
+  function startUniverseDirty() { if (currentView === 'universe') universeDirty = true; }
+
+  /* ---------------- RENDER 映射 ---------------- */
+  const RENDER = {
+    home: renderHome,
+    anniversaries: renderAnniversaries,
+    calendar: renderCalendar,
+    moments: renderMoments,
+    universe: renderUniverse,
+    mood: renderMood,
+    letters: renderLetters,
+    memoir: renderMemoir,
+    checklist: renderChecklist,
+    wishlist: renderWishlist,
+    songs: renderSongs,
+    movies: renderMovies,
+    quiz: renderQuiz,
+    memory: renderMemory,
+    wheel: renderWheel,
+    luck: renderLuck,
+    admin: renderAdmin
+  };
+
+  /* ---------------- 启动 ---------------- */
+  buildNav();
+  refreshAll();
+  tick(); setInterval(tick, 1000);
+  bindUniverseUpload();
+
+  $('enterBtn').onclick = () => { $('cover').classList.add('hidden'); $('hub').classList.add('active'); };
+  $('hubBackBtn').onclick = () => { $('hub').classList.remove('active'); $('cover').classList.remove('hidden'); };
+  $('toHubBtn').onclick = () => { $('app').classList.remove('active'); $('hub').classList.add('active'); };
+  $('backBtn').onclick = () => { $('app').classList.remove('active'); $('cover').classList.remove('hidden'); };
+})();
