@@ -196,6 +196,8 @@
     currentView = view;
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+    // 进分区时把封面 / 总览都收起来，避免两层叠在一起
+    $('cover').classList.add('hidden');
     $('hub').classList.remove('active');
     $('app').classList.add('active');
     const v = VIEWS.find(x => x.id === view);
@@ -494,7 +496,7 @@
       const types = [...new Set(evs.map(e => e.type))];
       cells += `<button class="cal-cell ${key === todayKey ? 'today' : ''} ${key === calSelected ? 'sel' : ''} ${evs.length ? 'has' : ''}" data-day="${key}">
         <span class="cal-num">${d}</span>
-        <span class="cal-dots">${types.slice(0, 3).map(t => `<i class="dot ${t}"></i>`).join('')}</span>
+        <span class="cal-dots">${types.slice(0, 3).map(t => `<i class="dot d-${t}"></i>`).join('')}</span>
       </button>`;
     }
     $('calGrid').innerHTML = heads + cells;
@@ -539,7 +541,7 @@
     ).join('')}</div>` : '';
     const state = rec
       ? `<span class="ml-now">${esc(rec.mood || '')} ${esc(rec.text || '')}</span>`
-      : `<span class="ml-now empty">${isSelf ? '我' : dispWho(who)}还没记</span>`;
+      : `<span class="ml-now empty">还没记</span>`;
     return `<div class="mood-line">
       <div class="ml-head">${whoBadge(who)}${state}</div>
       ${chips}
@@ -1638,19 +1640,32 @@
 
   /* ---------------- 身份视角（谁在浏览） ---------------- */
   function fillWho() {
-    $('whoNameMe').textContent = C.myName || '我';
-    $('whoNameHer').textContent = C.herName || '她';
-    const cards = document.querySelectorAll('.who-card');
-    if (cards[0]) cards[0].querySelector('.who-avatar').textContent = initials(C.myName);
-    if (cards[1]) cards[1].querySelector('.who-avatar').textContent = initials(C.herName);
+    const mn = $('pickNameMe'), hn = $('pickNameHer');
+    if (mn) mn.textContent = C.myName || '我';
+    if (hn) hn.textContent = C.herName || '她';
+    const ma = $('pickAvaMe'), ha = $('pickAvaHer');
+    if (ma) ma.textContent = initials(C.myName);
+    if (ha) ha.textContent = initials(C.herName);
+  }
+
+  // 封面两种状态：选身份 / 正常进入（不会出现两层叠加）
+  function showPick() {
+    fillWho();
+    $('coverPick').classList.remove('is-hidden');
+    $('enterBtn').classList.add('is-hidden');
+    $('heroHint').classList.add('is-hidden');
+    $('coverSwitchRow').classList.add('is-hidden');
+  }
+  function showEnter() {
+    $('coverPick').classList.add('is-hidden');
+    $('enterBtn').classList.remove('is-hidden');
+    $('heroHint').classList.remove('is-hidden');
+    $('coverSwitchRow').classList.remove('is-hidden');
   }
 
   function ensureRole() {
-    const el = $('who');
-    if (!el) return;
-    if (role) { el.classList.add('hidden'); applyRole(); return; }
-    fillWho();
-    el.classList.remove('hidden');
+    if (role) { showEnter(); applyRole(); }
+    else { showPick(); }
   }
 
   function applyRole() {
@@ -1665,24 +1680,21 @@
     if (booted) renderView(currentView);
   }
 
-  document.querySelectorAll('.who-card').forEach(b => {
+  document.querySelectorAll('.pick-card').forEach(b => {
     b.onclick = () => {
       role = b.dataset.role || 'me';
       try { localStorage.setItem('love_role', role); } catch (e) { }
-      const el = $('who'); if (el) el.classList.add('hidden');
+      showEnter();
       applyRole();
       toast(role === 'her' ? `欢迎你，${C.herName || '她'}` : `欢迎回来，${C.myName || '我'}`);
     };
   });
 
   const switchBtn = $('switchRole');
-  if (switchBtn) switchBtn.onclick = () => {
-    fillWho();
-    $('who').classList.remove('hidden');
-  };
+  if (switchBtn) switchBtn.onclick = showPick;
 
   booted = true;
-  applyRole();
+  ensureRole();
 
   $('enterBtn').onclick = () => { $('cover').classList.add('hidden'); $('hub').classList.add('active'); };
   $('hubBackBtn').onclick = () => { $('hub').classList.remove('active'); $('cover').classList.remove('hidden'); };

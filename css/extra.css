@@ -120,10 +120,10 @@
 .cal-num { line-height: 1; }
 .cal-dots { display: flex; gap: 3px; height: 5px; }
 .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--silver-300); }
-.dot.moment { background: #e8ebef; }
-.dot.anniv { background: #e6d9bc; }
-.dot.mood { background: #9aa3ae; }
-.dot.today { background: #fff; }
+.dot.d-moment { background: #e8ebef; }
+.dot.d-anniv { background: #e6d9bc; }
+.dot.d-mood { background: #9aa3ae; }
+.dot.d-today { background: #fff; }
 .cal-detail { margin-top: 20px; width: 100%; max-width: 640px; text-align: left; }
 .cal-hint { text-align: center; font-size: .82rem; color: var(--silver-500); padding: 14px 0; }
 .cal-detail-date { font-size: .95rem; font-weight: 400; color: var(--accent2); letter-spacing: .1em; margin-bottom: 12px; }
@@ -581,36 +581,30 @@
 .mood-col-h.her { color: #eddfc4; }
 
 /* ============================================================
-   身份选择（谁在浏览，决定第一人称）
+   封面上的身份选择（与封面同一层，不叠屏）
    ============================================================ */
-.who {
-  position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
-  padding: 20px; background: radial-gradient(circle at 50% 40%, rgba(216,222,231,.09), transparent 60%);
+.cover-pick {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  width: 100%; max-width: 440px; flex: 0 0 auto;
 }
-.who.hidden { display: none; }
-.who-box { width: 100%; max-width: 560px; text-align: center; }
-.who-box h2 {
-  font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 200; margin-bottom: 10px;
-  background: var(--sheen); -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.who-sub { font-size: .85rem; color: var(--silver-500); margin-bottom: 30px; }
-.who-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.who-card {
-  display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 18px;
-  border-radius: 22px; border: 1px solid var(--border);
+.pick-card {
+  display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 16px 12px;
+  border-radius: 16px; border: 1px solid var(--border);
   background: linear-gradient(150deg, rgba(255,255,255,.075), rgba(255,255,255,.02));
   color: var(--text); font-family: inherit; cursor: pointer; transition: .3s;
-  box-shadow: 0 18px 44px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
+  box-shadow: 0 14px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
 }
-.who-card:hover { transform: translateY(-8px); border-color: rgba(216,222,231,.55); box-shadow: 0 28px 64px rgba(0,0,0,.5); }
-.who-avatar {
-  width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font-size: 1.6rem; color: #0b0e13; background: var(--sheen); box-shadow: 0 10px 26px rgba(216,222,231,.25);
+.pick-card:hover { transform: translateY(-5px); border-color: rgba(216,222,231,.55); box-shadow: 0 22px 48px rgba(0,0,0,.45); }
+.pick-ava {
+  width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 1.15rem; color: #0b0e13; background: var(--sheen); box-shadow: 0 8px 22px rgba(216,222,231,.22);
 }
-.who-name { font-size: 1.15rem; color: var(--silver-100); }
-.who-note { font-size: .7rem; letter-spacing: .12em; color: var(--silver-500); }
+.pick-name { font-size: .98rem; color: var(--silver-100); }
+.pick-note { font-size: .62rem; letter-spacing: .16em; color: var(--silver-500); }
+.pick-hint { grid-column: 1 / -1; margin-top: 4px; font-size: .76rem; color: var(--silver-500); letter-spacing: .06em; }
+.is-hidden { display: none !important; }
 
-.hero-switch { margin-top: 26px; font-size: .76rem; color: var(--silver-500); letter-spacing: .06em; }
+.hero-switch { flex: 0 0 auto; margin-top: min(26px, 2.6vh); font-size: .76rem; color: var(--silver-500); letter-spacing: .06em; }
 .hero-switch b { color: var(--silver-200); font-weight: 500; }
 .hero-switch button {
   background: none; border: none; padding: 0; color: var(--accent2); cursor: pointer;
@@ -619,8 +613,20 @@
 .hero-switch button:hover { color: #fff; }
 
 @media (max-width: 700px) {
-  .who-cards { gap: 10px; }
-  .who-card { padding: 22px 12px; gap: 9px; }
-  .who-avatar { width: 52px; height: 52px; font-size: 1.3rem; }
-  .who-name { font-size: 1rem; }
+  .cover-pick { gap: 9px; max-width: 100%; }
+  .pick-card { padding: 13px 8px; gap: 5px; border-radius: 14px; }
+  .pick-ava { width: 38px; height: 38px; font-size: 1rem; }
+  .pick-name { font-size: .9rem; }
 }
+
+/* ---------- 心情表情：一行放满，不出现孤儿 ---------- */
+.mood-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(30px, 1fr)); gap: 6px; }
+.mood-chip { width: 100%; height: auto; aspect-ratio: 1; padding: 0; border-radius: 10px; }
+.cal-legend .dot { width: 5px; height: 5px; flex: 0 0 auto; border-radius: 50%; }
+
+/* ---------- 关键修复：分区内元素不被 flex 压扁 ---------- */
+.view > *, .hub > * { flex: 0 0 auto; }
+
+/* 首页四张卡片：2 x 2 更稳 */
+.home-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 880px; }
+@media (max-width: 700px) { .home-cards { grid-template-columns: 1fr; } }
