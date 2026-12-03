@@ -8,8 +8,8 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>给 {name} 的宇宙</title>
-  <link rel="stylesheet" href="css/style.css?v=20261203a">
-  <link rel="stylesheet" href="css/extra.css?v=20261203a">
+  <link rel="stylesheet" href="css/style.css?v=20261203b">
+  <link rel="stylesheet" href="css/extra.css?v=20261203b">
 </head>
 <body>
   <canvas id="starfield"></canvas>
@@ -233,14 +233,29 @@
       <section class="view" id="view-luck">
         <p class="section-tag">LUCK · 恋爱签</p>
         <h2>今天也顺顺利利</h2>
-        <p class="subtitle">每天一签，明天再来</p>
-        <div class="luck-stick" id="luckStick">
-          <div class="luck-inner">
-            <div class="luck-level" id="luckLevel">—</div>
-            <div class="luck-text" id="luckText">摇一摇，抽今天的签</div>
+        <p class="subtitle">各自抽一签，明天再来</p>
+        <div class="luck-pair">
+          <div class="luck-col">
+            <div class="luck-who">我的签</div>
+            <div class="luck-stick" id="luckStickMe">
+              <div class="luck-inner">
+                <div class="luck-level" id="luckLevelMe">—</div>
+                <div class="luck-text" id="luckTextMe">摇一摇，抽今天的签</div>
+              </div>
+            </div>
+            <button class="mini-add" id="luckDrawMe">抽 签</button>
+          </div>
+          <div class="luck-col">
+            <div class="luck-who">她的签</div>
+            <div class="luck-stick" id="luckStickHer">
+              <div class="luck-inner">
+                <div class="luck-level" id="luckLevelHer">—</div>
+                <div class="luck-text" id="luckTextHer">摇一摇，抽今天的签</div>
+              </div>
+            </div>
+            <button class="mini-add" id="luckDrawHer">抽 签</button>
           </div>
         </div>
-        <button class="btn luck-btn" id="luckDraw">抽 签</button>
       </section>
 
       <!-- 99 管理设置 -->
@@ -281,10 +296,10 @@
   <div class="confetti" id="confetti"></div>
   <div class="toast" id="toast"></div>
 
-  <script src="data.js?v=20261203a"></script>
-  <script src="js/placeholder.js?v=20261203a"></script>
-  <script src="js/starfield.js?v=20261203a"></script>
-  <script src="js/universe.js?v=20261203a"></script>
-  <script src="js/main.js?v=20261203a"></script>
+  <script src="data.js?v=20261203b"></script>
+  <script src="js/placeholder.js?v=20261203b"></script>
+  <script src="js/starfield.js?v=20261203b"></script>
+  <script src="js/universe.js?v=20261203b"></script>
+  <script src="js/main.js?v=20261203b"></script>
 </body>
 </html>

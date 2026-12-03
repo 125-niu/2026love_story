@@ -255,6 +255,9 @@
     const q = quoteOfDay();
     const nx = upcomingAnniversary();
     const recent = (C.moments || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+    const todayK = todayStr();
+    const moodOf = w => (C.moods || []).find(m =>
+      (m.date || '').slice(0, 10) === todayK && (m.who || '我') === w);
 
     $('homeCards').innerHTML = `
       <div class="home-card">
@@ -270,11 +273,21 @@
         : `<p class="hc-mini">还没有纪念日，去「恋爱日历」里加一个吧</p>`}
       </div>
       <div class="home-card">
-        <div class="hc-label">最近的回忆</div>
-        ${recent ? `<p class="hc-sub">${esc(recent.title || '')}</p>
+        <div class="hc-label">今日心情</div>
+        <div class="hm-pair">
+          <div class="hm-item"><span class="hm-who me">我</span>
+            <span class="hm-emoji">${moodOf('我') ? esc(moodOf('我').mood || '·') : '·'}</span></div>
+          <div class="hm-item"><span class="hm-who her">她</span>
+            <span class="hm-emoji">${moodOf('她') ? esc(moodOf('她').mood || '·') : '·'}</span></div>
+        </div>
+        <p class="hc-mini">${(moodOf('我') || moodOf('她')) ? '今天已经记下了' : '还没记，去「恋爱日历」点一下'}</p>
+      </div>
+      <div class="home-card">
+        <div class="hc-label">最近的记忆</div>
+        ${recent ? `<p class="hc-sub">${recent.author ? whoBadge(recent.author) : ''}${esc(recent.title || '')}</p>
             <p class="hc-mini">${esc(fmtDate(recent.date))}</p>
             <p class="hc-text">${esc((recent.text || '').slice(0, 70))}${(recent.text || '').length > 70 ? '…' : ''}</p>`
-        : `<p class="hc-mini">还没有记录，去「恋爱点滴」写第一条吧</p>`}
+        : `<p class="hc-mini">还没有记录，去「恋爱记忆」写第一条吧</p>`}
       </div>`;
 
     const qb = $('quoteNext');
@@ -299,6 +312,7 @@
       items.push({
         kind: 'anniv', idx, days: Math.round((d - now) / DAY),
         emoji: a.emoji || '✧', title: a.title || '', desc: a.desc || '',
+        who: a.who || '我们',
         dateText: fmtDate(d) + (a.repeat === 'yearly' ? ' · 每年' : '')
       });
     });
@@ -325,7 +339,7 @@
           <div class="anniv-emoji">${esc(x.emoji)}</div>
           <div class="anniv-body">
             <div class="anniv-date">${esc(x.dateText)}</div>
-            <div class="anniv-title">${esc(x.title)}</div>
+            <div class="anniv-title">${esc(x.title)}${x.who && x.who !== '我们' ? whoBadge(x.who) : ''}</div>
             <div class="anniv-desc">${esc(x.desc)}</div>
           </div>
           <div class="anniv-count">${label}</div>
@@ -361,11 +375,16 @@
     const put = (key, ev) => { (map[key] = map[key] || []).push(ev); };
     (C.moments || []).forEach(m => {
       const k = (m.date || '').slice(0, 10);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) put(k, { type: 'moment', title: m.title, text: m.text, photos: m.photos || [] });
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) put(k, {
+        type: 'moment', title: m.title, text: m.text,
+        author: m.author || '我', photos: m.photos || []
+      });
     });
     (C.moods || []).forEach(m => {
       const k = (m.date || '').slice(0, 10);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) put(k, { type: 'mood', title: m.mood, text: m.text });
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) put(k, {
+        type: 'mood', title: m.mood, mood: m.mood, who: m.who || '我', text: m.text
+      });
     });
     (C.anniversaries || []).forEach(a => {
       const k = (a.date || '').slice(0, 10);
@@ -470,61 +489,101 @@
 
   function evHtml(e) {
     const tag = { moment: '点滴', mood: '心情', anniv: '纪念', today: '今天' }[e.type] || '';
+    const badge = e.type === 'moment' && e.author ? whoBadge(e.author) : '';
     const head = e.type === 'anniv'
       ? `${esc(e.emoji || '')} ${esc(e.title || '')}`
       : `${esc(e.title || '')}`;
     const photos = (e.photos || []).length
       ? `<div class="cal-ev-photos">${e.photos.slice(0, 4).map(s =>
         `<img src="${esc(s)}" alt="" data-photo="${esc(s)}">`).join('')}</div>` : '';
-    return `<div class="cal-ev"><span class="cal-ev-tag">${tag}</span><b>${head}</b>
+    return `<div class="cal-ev"><span class="cal-ev-tag">${tag}</span>${badge}<b>${head}</b>
       <p>${esc(e.text || '')}</p>${photos}</div>`;
+  }
+
+  function findMood(dateKey, who) {
+    return (C.moods || []).findIndex(m =>
+      (m.date || '').slice(0, 10) === dateKey && (m.who || '我') === who);
+  }
+
+  function whoBadge(who) {
+    const w = who || '我们';
+    const cls = w === '我' ? 'me' : w === '她' ? 'her' : 'us';
+    return `<span class="who-badge ${cls}">${esc(w)}</span>`;
+  }
+
+  function moodLine(key, who, moods, canMood) {
+    const rec = moods.find(m => (m.who || '我') === who);
+    const chips = canMood ? `<div class="mood-row">${MOODS.map(m =>
+      `<button class="mood-chip${rec && rec.mood === m ? ' on' : ''}" data-mood="${m}" data-who="${who}">${m}</button>`
+    ).join('')}</div>` : '';
+    const state = rec
+      ? `<span class="ml-now">${esc(rec.mood || '')} ${esc(rec.text || '')}</span>`
+      : `<span class="ml-now empty">${who === '我' ? '我' : '她'}还没记</span>`;
+    return `<div class="mood-line">
+      <div class="ml-head">${whoBadge(who)}${state}</div>
+      ${chips}
+    </div>`;
   }
 
   function renderDayDetail(key) {
     if (!key) { $('calDetail').innerHTML = ''; return; }
-    const evs = (dayMap()[key] || []).filter(e => e.type !== 'today');
+    const all = dayMap()[key] || [];
+    const moods = all.filter(e => e.type === 'mood');
+    const evs = all.filter(e => e.type !== 'today' && e.type !== 'mood');
     const isToday = key === todayStr();
     const canMood = key <= todayStr();
     let html = `<div class="cd-head">
         <div class="cd-date">${esc(fmtDate(key))}</div>
         <div class="cd-week">${weekName(key)}${isToday ? ' · 今天' : ''}</div>
       </div>`;
-    html += evs.map(evHtml).join('') || '<p class="cal-hint">这天还没有记录</p>';
+    html += evs.map(evHtml).join('');
+    if (!evs.length && !moods.length) html += '<p class="cal-hint">这天还没有记录</p>';
     if (canMood) {
       html += `<div class="cd-mood">
-          <div class="cd-mood-label">${isToday ? '今天心情怎么样' : '补记这天的心情'}</div>
-          <div class="mood-row">${MOODS.map(m =>
-        `<button class="mood-chip" data-mood="${m}" title="记下心情">${m}</button>`).join('')}</div>
+          <div class="cd-mood-label">${isToday ? '今天的心情' : '这天的心情'}（分开记）</div>
+          ${moodLine(key, '我', moods, canMood)}
+          ${moodLine(key, '她', moods, canMood)}
         </div>`;
     }
     $('calDetail').innerHTML = html;
     $('calDetail').querySelectorAll('[data-mood]').forEach(b => {
-      b.onclick = () => openEditor('moods', -1, { date: key, mood: b.dataset.mood, text: '' });
+      b.onclick = () => {
+        const who = b.dataset.who || '我';
+        const idx = findMood(key, who);
+        openEditor('moods', idx, { date: key, who, mood: b.dataset.mood });
+      };
     });
     $('calDetail').querySelectorAll('[data-photo]').forEach(img => {
       img.onclick = () => openLightbox({ file: img.dataset.photo, caption: '' });
     });
   }
 
+  function moodBarsFor(who) {
+    const counts = {};
+    (C.moods || []).forEach(m => {
+      if ((m.who || '我') !== who || !m.mood) return;
+      counts[m.mood] = (counts[m.mood] || 0) + 1;
+    });
+    const keys = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    if (!keys.length) return '<p class="cal-hint">还没有记录</p>';
+    const max = Math.max(1, ...keys.map(k => counts[k]));
+    return keys.map(k => `<div class="mood-bar"><span class="mb-emoji">${esc(k)}</span>
+      <i style="width:${Math.round(counts[k] / max * 100)}%"></i>
+      <span class="mb-num">${counts[k]}</span></div>`).join('');
+  }
+
   function renderMoodBlocks() {
+    $('moodChart').innerHTML =
+      `<div class="mood-col"><h5 class="mood-col-h me">我的心情</h5>${moodBarsFor('我')}</div>
+       <div class="mood-col"><h5 class="mood-col-h her">她的心情</h5>${moodBarsFor('她')}</div>`;
+
     const list = (C.moods || []).map((m, i) => ({ m, i }))
       .sort((a, b) => (b.m.date || '').localeCompare(a.m.date || ''));
-
-    const counts = {};
-    list.forEach(({ m }) => { if (m.mood) counts[m.mood] = (counts[m.mood] || 0) + 1; });
-    const keys = Object.keys(counts);
-    const max = Math.max(1, ...keys.map(k => counts[k]));
-    $('moodChart').innerHTML = keys.length
-      ? keys.map(k => `<div class="mood-bar"><span class="mb-emoji">${esc(k)}</span>
-          <i style="width:${Math.round(counts[k] / max * 100)}%"></i>
-          <span class="mb-num">${counts[k]}</span></div>`).join('')
-      : '<p class="cal-hint">还没有心情记录，点上面的表情记一下</p>';
-
     $('moodList').innerHTML = list.length ? list.slice(0, 60).map(({ m, i }) => `
       <div class="mood-item">
         <span class="mi-emoji">${esc(m.mood || '·')}</span>
         <div class="mi-body">
-          <div class="mi-date">${esc(fmtDate(m.date))}</div>
+          <div class="mi-date">${whoBadge(m.who || '我')} ${esc(fmtDate(m.date))}</div>
           ${m.text ? `<div class="mi-text">${esc(m.text)}</div>` : ''}
         </div>
         ${editBtn('moods', i)}
@@ -544,6 +603,7 @@
 
   /* ---------------- 04 恋爱记忆（点滴 → 成书） ---------------- */
   let memMode = 'diary';
+  let memFilter = 'all';
 
   function renderMemories() {
     const n = (C.moments || []).length;
@@ -557,7 +617,13 @@
   function renderMemToolbar() {
     const box = $('memToolbar'); if (!box) return;
     if (memMode === 'diary') {
-      box.innerHTML = `<button class="mini-add" data-new="moments">＋ 记录今天</button>`;
+      const opts = [['all', '全部'], ['我', '我写的'], ['她', '她写的']];
+      box.innerHTML = `<div class="mem-filter">${opts.map(([v, l]) =>
+        `<button class="fchip${memFilter === v ? ' active' : ''}" data-filter="${v}">${l}</button>`).join('')}</div>
+        <button class="mini-add" data-new="moments">＋ 记录今天</button>`;
+      box.querySelectorAll('[data-filter]').forEach(b => {
+        b.onclick = () => { memFilter = b.dataset.filter; renderMemDiary(); renderMemToolbar(); };
+      });
     } else {
       box.innerHTML = `<button class="mini-add" id="memoirExport">↓ 导出 Markdown</button>
         <button class="mini-add" id="memoirPrint">⎙ 打印 / 存 PDF</button>`;
@@ -578,10 +644,16 @@
 
   function renderMemDiary() {
     const box = $('momentsList'); if (!box) return;
-    const list = (C.moments || []).map((m, i) => ({ m, i }))
+    let list = (C.moments || []).map((m, i) => ({ m, i }))
       .sort((a, b) => (b.m.date || '').localeCompare(a.m.date || ''));
-    if (!list.length) {
+    const total = list.length;
+    if (memFilter !== 'all') list = list.filter(({ m }) => (m.author || '我') === memFilter);
+    if (!total) {
       box.innerHTML = '<p class="empty-note">还没有记忆，点上面的「记录今天」写下第一篇</p>';
+      return;
+    }
+    if (!list.length) {
+      box.innerHTML = `<p class="empty-note">还没有「${esc(memFilter)}」写的记忆</p>`;
       return;
     }
     box.innerHTML = list.map(({ m, i }, n) => {
@@ -591,6 +663,7 @@
       return `<article class="moment-card">
         <div class="mc-top">
           <span class="mc-date">${esc(fmtDate(m.date))}</span>
+          ${whoBadge(m.author || '我')}
           <span class="mc-no">No.${pad2(list.length - n)}</span>
           ${editBtn('moments', i)}
         </div>
@@ -655,7 +728,7 @@
     box.innerHTML = list.length ? list.map(({ l, i }) => `
       <article class="letter">
         <div class="letter-top"><span class="letter-date">${esc(fmtDate(l.date))}</span>
-          <span class="letter-from">${esc(l.from || '我')}</span>${editBtn('letters', i)}</div>
+          ${whoBadge(l.from || '我')}${editBtn('letters', i)}</div>
         <h3>${esc(l.title || '')}</h3>
         <p>${esc(l.text || '').replace(/\n/g, '<br>')}</p>
       </article>`).join('')
@@ -778,7 +851,7 @@
           <div class="wish-item ${w.done ? 'done' : ''}">
             <button class="wish-check" data-wish="${i}">${w.done ? '✓' : ''}</button>
             <div class="wish-body">
-              <div class="wish-text">${esc(w.text || '')}</div>
+              <div class="wish-text">${w.who ? whoBadge(w.who) : ''}${esc(w.text || '')}</div>
               <div class="wish-meta">${w.price ? '¥' + w.price : ''}${w.date ? ' · ' + esc(fmtDate(w.date)) : ''}</div>
             </div>
             ${editBtn('wishes', i)}
@@ -997,54 +1070,68 @@
     }, 4100);
   };
 
-  /* ---------------- 16 恋爱签 ---------------- */
-  function showLuck(i, pop) {
-    const list = (C.lucks || []) || [];
-    const it = list[i % (list.length || 1)];
-    if (!it) return;
-    $('luckLevel').textContent = it.level || '·';
-    $('luckText').textContent = it.text || '';
-    const stick = $('luckStick');
+  /* ---------------- 16 恋爱签（我和她各抽各的） ---------------- */
+  const LUCK_CAPS = { me: 'Me', her: 'Her' };
+
+  function luckKey(side) { return 'love_luck_' + side + '_' + todayStr(); }
+
+  function paintLuck(side, idx, pop) {
+    const cap = LUCK_CAPS[side];
+    const lv = $('luckLevel' + cap), tx = $('luckText' + cap), stick = $('luckStick' + cap), btn = $('luckDraw' + cap);
+    if (!lv || !tx || !stick) return;
+    const list = C.lucks || [];
+    const it = idx >= 0 ? list[idx] : null;
+    if (!it) {
+      lv.textContent = '—';
+      tx.textContent = '摇一摇，抽今天的签';
+      stick.classList.remove('open');
+      if (btn) btn.textContent = '抽 签';
+      return;
+    }
+    lv.textContent = it.level || '·';
+    tx.textContent = it.text || '';
     stick.classList.add('open');
+    if (btn) btn.textContent = '今天的签';
     if (pop) { stick.classList.remove('shake'); void stick.offsetWidth; stick.classList.add('shake'); }
   }
+
   function renderLuck() {
-    const key = 'love_luck_' + todayStr();
-    let i = null;
-    try { i = localStorage.getItem(key); } catch (e) { }
-    if (i !== null && i !== undefined && i !== '') {
-      showLuck(+i);
-      $('luckDraw').textContent = '今天的签';
-    } else {
-      $('luckStick').classList.remove('open');
-      $('luckLevel').textContent = '—';
-      $('luckText').textContent = '摇一摇，抽今天的签';
-      $('luckDraw').textContent = '抽 签';
-    }
+    ['me', 'her'].forEach(side => {
+      let saved = null;
+      try { saved = localStorage.getItem(luckKey(side)); } catch (e) { }
+      const has = saved !== null && saved !== undefined && saved !== '';
+      paintLuck(side, has ? +saved : -1);
+    });
   }
-  $('luckDraw').onclick = () => {
+
+  function drawLuck(side) {
     const list = C.lucks || [];
     if (!list.length) return toast('还没有签文，去管理里加几条');
-    const key = 'love_luck_' + todayStr();
     let saved = null;
-    try { saved = localStorage.getItem(key); } catch (e) { }
+    try { saved = localStorage.getItem(luckKey(side)); } catch (e) { }
     if (saved !== null && saved !== '' && saved !== undefined) {
-      showLuck(+saved); toast('今天已经抽过啦，明天再来'); return;
+      paintLuck(side, +saved);
+      toast('这一签今天已经抽过了，明天再来');
+      return;
     }
     const i = Math.floor(Math.random() * list.length);
-    try { localStorage.setItem(key, String(i)); } catch (e) { }
-    showLuck(i, true);
-    $('luckDraw').textContent = '今天的签';
+    try { localStorage.setItem(luckKey(side), String(i)); } catch (e) { }
+    paintLuck(side, i, true);
     confetti();
-  };
+  }
+
+  const luckMeBtn = $('luckDrawMe'), luckHerBtn = $('luckDrawHer');
+  if (luckMeBtn) luckMeBtn.onclick = () => drawLuck('me');
+  if (luckHerBtn) luckHerBtn.onclick = () => drawLuck('her');
 
   /* ---------------- 通用内容清单定义 ---------------- */
   const LISTS = {
     anniversaries: {
       name: '纪念日', label: x => `${x.emoji || '✧'} ${x.title || x.date || ''}`,
       fields: [{ k: 'date', l: '日期', t: 'date' }, { k: 'title', l: '名称' }, { k: 'emoji', l: '图标（一个符号）' },
+      { k: 'who', l: '属于谁', t: 'select', opts: ['我们', '我', '她'] },
       { k: 'repeat', l: '重复：yearly 每年 / once 一次' }, { k: 'desc', l: '描述', t: 'textarea' }],
-      blank: () => ({ date: todayStr(), title: '新纪念日', emoji: '✧', repeat: 'once', desc: '' }),
+      blank: () => ({ date: todayStr(), title: '新纪念日', emoji: '✧', who: '我们', repeat: 'once', desc: '' }),
       items: () => C.anniversaries || (C.anniversaries = [])
     },
     countdowns: {
@@ -1055,22 +1142,26 @@
       items: () => C.countdowns || (C.countdowns = [])
     },
     moments: {
-      name: '恋爱点滴', label: x => `${x.date || ''} ${x.title || ''}`,
+      name: '恋爱点滴', label: x => `${x.author || '我'}·${x.date || ''} ${x.title || ''}`,
       fields: [{ k: 'date', l: '日期', t: 'date' }, { k: 'title', l: '标题' },
+      { k: 'author', l: '谁写的', t: 'select', opts: ['我', '她'] },
       { k: 'text', l: '那天发生了什么', t: 'textarea' }, { k: 'photos', l: '照片', t: 'images' }],
-      blank: () => ({ date: todayStr(), title: '', text: '', photos: [] }),
+      blank: () => ({ date: todayStr(), title: '', author: '我', text: '', photos: [] }),
       items: () => C.moments || (C.moments = [])
     },
     moods: {
-      name: '心情', label: x => `${x.mood || '·'} ${x.date || ''} ${(x.text || '').slice(0, 10)}`,
-      fields: [{ k: 'date', l: '日期', t: 'date' }, { k: 'mood', l: '心情（一个表情）' },
+      name: '心情', label: x => `${x.who || '我'} ${x.mood || '·'} ${x.date || ''}`,
+      fields: [{ k: 'date', l: '日期', t: 'date' },
+      { k: 'who', l: '这是谁的心情', t: 'select', opts: ['我', '她'] },
+      { k: 'mood', l: '心情（一个表情）' },
       { k: 'text', l: '一句话', t: 'textarea' }],
-      blank: () => ({ date: todayStr(), mood: '😊', text: '' }),
+      blank: () => ({ date: todayStr(), who: '我', mood: '😊', text: '' }),
       items: () => C.moods || (C.moods = [])
     },
     letters: {
-      name: '悄悄话', label: x => `${x.date || ''} ${x.title || ''}`,
-      fields: [{ k: 'date', l: '日期', t: 'date' }, { k: 'title', l: '标题' }, { k: 'from', l: '署名' },
+      name: '悄悄话', label: x => `${x.from || '我'}·${x.date || ''} ${x.title || ''}`,
+      fields: [{ k: 'date', l: '日期', t: 'date' }, { k: 'title', l: '标题' },
+      { k: 'from', l: '谁写的', t: 'select', opts: ['我', '她'] },
       { k: 'text', l: '内容', t: 'textarea' }],
       blank: () => ({ date: todayStr(), title: '', from: '我', text: '' }),
       items: () => C.letters || (C.letters = [])
@@ -1082,11 +1173,12 @@
       items: () => C.checklist || (C.checklist = [])
     },
     wishes: {
-      name: '心愿', label: x => `${x.done ? '✓ ' : ''}${x.text || ''}`,
+      name: '心愿', label: x => `${x.who && x.who !== '我们' ? x.who + '·' : ''}${x.done ? '✓ ' : ''}${x.text || ''}`,
       fields: [{ k: 'text', l: '心愿' }, { k: 'category', l: '分类：礼物 / 想去的地方 / 想做的事' },
+      { k: 'who', l: '是谁的心愿', t: 'select', opts: ['我们', '我', '她'] },
       { k: 'price', l: '预算（可空）', t: 'number' }, { k: 'done', l: '已实现', t: 'bool' },
       { k: 'date', l: '实现日期', t: 'date' }],
-      blank: () => ({ text: '', category: '想做的事', price: 0, done: false, date: '' }),
+      blank: () => ({ text: '', category: '想做的事', who: '我们', price: 0, done: false, date: '' }),
       items: () => C.wishes || (C.wishes = [])
     },
     songs: {
@@ -1146,7 +1238,10 @@
     const items = def.items();
     const isNew = index < 0;
     if (!isNew && !items[index]) return;
-    const draft = isNew ? Object.assign(clone(def.blank ? def.blank() : {}), preset || {}) : clone(items[index]);
+    const draft = Object.assign(
+      isNew ? clone(def.blank ? def.blank() : {}) : clone(items[index]),
+      preset || {}
+    );
     editing = { listKey, index, draft, isNew, def };
     $('editorTitle').textContent = (isNew ? '添加' : '编辑') + ' · ' + def.name;
     $('editorDelete').style.display = isNew ? 'none' : '';
@@ -1169,6 +1264,14 @@
       }
       if (f.t === 'number') {
         return `<label class="ef"><span>${esc(f.l)}</span><input type="number" id="${id}" data-f="${f.k}" value="${esc(v == null ? '' : v)}"></label>`;
+      }
+      if (f.t === 'select') {
+        const opts = (f.opts || []).slice();
+        const cur = v == null ? '' : String(v);
+        if (cur && opts.indexOf(cur) < 0) opts.unshift(cur);
+        return `<label class="ef"><span>${esc(f.l)}</span><select id="${id}" data-f="${f.k}">${
+          opts.map(o => `<option value="${esc(o)}"${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')
+          }</select></label>`;
       }
       if (f.t === 'lines') {
         const txt = Array.isArray(v) ? v.join('\n') : (v || '');

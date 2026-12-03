@@ -506,3 +506,76 @@
 #view-calendar .anniv-list, #view-calendar .countdown-list { max-width: 1000px; }
 #view-memories .subtitle { margin-bottom: 20px; }
 #view-calendar .cal-side { display: flex; flex-direction: column; }
+
+/* ============================================================
+   区分「我 / 她」的标识与相关布局
+   ============================================================ */
+.who-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 19px; height: 18px; padding: 0 6px; border-radius: 9px;
+  font-size: .62rem; letter-spacing: .04em; line-height: 1;
+  border: 1px solid var(--border); color: var(--silver-400);
+  background: rgba(255,255,255,.04); vertical-align: middle; flex: 0 0 auto;
+}
+.who-badge.me { color: #c9d9ee; border-color: rgba(160,190,220,.42); background: rgba(140,175,215,.13); }
+.who-badge.her { color: #eddfc4; border-color: rgba(230,217,188,.48); background: rgba(230,217,188,.14); }
+.who-badge.us { color: var(--silver-200); border-color: rgba(216,222,231,.32); background: rgba(216,222,231,.09); }
+.anniv-title .who-badge { margin-left: 8px; }
+.wish-text .who-badge { margin-right: 6px; }
+.cal-ev .who-badge { margin-right: 6px; }
+
+/* 心情：我 / 她 两行 */
+.mood-line { margin-bottom: 14px; }
+.mood-line:last-child { margin-bottom: 0; }
+.ml-head { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+.ml-now { font-size: .78rem; color: var(--silver-300); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-now.empty { color: var(--silver-500); }
+.mood-chip.on { border-color: rgba(230,217,188,.75); background: rgba(230,217,188,.16); box-shadow: 0 0 0 1px rgba(230,217,188,.22); }
+
+/* 心情分布：双列 */
+.mood-chart { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; max-width: 760px; }
+.mood-col { display: grid; gap: 8px; align-content: start; }
+.mood-col-h { display: flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 400; letter-spacing: .1em; color: var(--silver-400); margin-bottom: 2px; }
+
+/* 点滴筛选 */
+.mem-filter { display: inline-flex; gap: 6px; }
+.fchip {
+  background: rgba(255,255,255,.03); border: 1px solid var(--border); color: var(--silver-400);
+  padding: 7px 15px; border-radius: 20px; cursor: pointer; font-size: .76rem; font-family: inherit; transition: .25s;
+}
+.fchip:hover { color: #fff; border-color: rgba(216,222,231,.5); }
+.fchip.active { color: #0b0e13; background: var(--sheen); border-color: transparent; font-weight: 600; }
+
+/* 首页今日心情 */
+.hm-pair { display: flex; gap: 10px; margin: 4px 0 10px; }
+.hm-item {
+  flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,.03);
+}
+.hm-who { font-size: .66rem; color: var(--silver-500); letter-spacing: .1em; }
+.hm-emoji { font-size: 1.35rem; margin-left: auto; line-height: 1; }
+
+/* 恋爱签：两人各一签 */
+.luck-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; width: 100%; max-width: 660px; }
+.luck-col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.luck-who { font-size: .74rem; letter-spacing: .22em; color: var(--silver-400); }
+.luck-col .luck-stick { width: 100%; min-height: 230px; margin: 0; }
+.luck-col .mini-add { padding: 9px 30px; }
+
+/* 编辑器下拉 */
+.ef select {
+  width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border);
+  background: rgba(0,0,0,.35); color: var(--silver-100); font-size: .9rem;
+  font-family: inherit; outline: none; transition: border-color .25s;
+}
+.ef select:focus { border-color: rgba(216,222,231,.6); }
+
+@media (max-width: 700px) {
+  .mood-chart { grid-template-columns: 1fr; gap: 16px; }
+  .luck-pair { grid-template-columns: 1fr; gap: 22px; }
+  .mem-filter { width: 100%; justify-content: center; }
+  .hm-pair { gap: 8px; }
+}
+
+.mood-col-h.me { color: #c9d9ee; }
+.mood-col-h.her { color: #eddfc4; }

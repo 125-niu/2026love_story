@@ -55,23 +55,27 @@ window.CONFIG = {
   // 每张照片会变成围着她旋转的一颗星，点击星星看大图。
   photos: [],
 
-  // ── 恋爱点滴（每天的故事，可配多张照片）──
+  // ── 恋爱记忆 · 点滴（每天的故事，可配多张照片）──
+  // author: "我" 或 "她"，表示这天是谁写下的
   moments: [
     {
       date: "2026-05-06",
+      author: "我",
       title: "故事的开始",
       text: "今天，我们在一起了。想把这些小小的瞬间都记下来，以后一天一天翻给你看。",
       photos: []
     },
     {
       date: "2026-05-20",
+      author: "我",
       title: "第一个周末",
       text: "改成那天发生的事——说了什么、吃了什么、你笑起来的样子。",
       photos: []
     }
   ],
 
-  // ── 心情日记（她今天的心情）──
+  // ── 心情（我的心情 / 她的心情，分开记录）──
+  // { date, who: "我" | "她", mood: "😊", text: "一句话" }
   moods: [],
 
   // ── 悄悄话（想对你说，但没说出口的话）──
@@ -95,10 +99,11 @@ window.CONFIG = {
   ],
 
   // ── 心愿单（礼物 / 想去的地方 / 想做的事）──
+  // who: "我" 是我的心愿，"她" 是她的心愿，"我们" 是一起的心愿
   wishes: [
-    { text: "一起住一次有落地窗的房子", category: "想做的事", price: 0, done: false, date: "" },
-    { text: "一条你喜欢的项链", category: "礼物", price: 0, done: false, date: "" },
-    { text: "去一次海边看日落", category: "想去的地方", price: 0, done: false, date: "" }
+    { text: "一起住一次有落地窗的房子", category: "想做的事", who: "我们", price: 0, done: false, date: "" },
+    { text: "一条你喜欢的项链", category: "礼物", who: "我", price: 0, done: false, date: "" },
+    { text: "去一次海边看日落", category: "想去的地方", who: "我们", price: 0, done: false, date: "" }
   ],
 
   // ── 我们的歌 ──
