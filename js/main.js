@@ -38,6 +38,7 @@
   const STORE_KEY = 'love_universe_config_v1';
   let C = loadConfig();
   let currentView = 'home';
+  let storageFull = false;
   let start = new Date(C.startDate).getTime();
   if (isNaN(start)) start = 0;
 
@@ -92,9 +93,28 @@
   function saveConfig() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(C));
+      storageFull = false;
     } catch (e) {
-      toast('本地存储满了：照片太多。请点「导出 data.js」保存，或删掉一些照片');
+      storageFull = true;
+      toast('这台设备存不下了：照片太多。先点「导出 data.js」把内容带走，再用「添加照片.cmd」把照片放进网站');
     }
+  }
+
+  /* ---------------- 照片存在哪儿（本机 vs 网站） ---------------- */
+  function isLocalPhoto(src) { return /^data:/i.test(String(src || '')); }
+  function countLocalPhotos() {
+    let n = 0;
+    (C.photos || []).forEach(p => { if (isLocalPhoto(p && p.file)) n++; });
+    (C.moments || []).forEach(m => (m.photos || []).forEach(s => { if (isLocalPhoto(s)) n++; }));
+    (C.anniversaries || []).forEach(a => (a.photos || []).forEach(s => { if (isLocalPhoto(s)) n++; }));
+    return n;
+  }
+  function storeBytes() {
+    try { return (localStorage.getItem(STORE_KEY) || '').length * 2; } catch (e) { return 0; }
+  }
+  function fmtSize(b) {
+    if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+    return Math.max(1, Math.round(b / 1024)) + ' KB';
   }
 
   /* ---------------- 小提示 / 撒花 / 灯箱 ---------------- */
@@ -739,7 +759,7 @@
         saveConfig(); inp.value = '';
         const cc = $('universeCount'); if (cc) cc.textContent = universeCountText();
         universeDirty = true; startUniverse();
-        toast(`已添加 ${urls.filter(Boolean).length} 张照片`);
+        toast(`已添加 ${urls.filter(Boolean).length} 张照片（仅本机可见）`);
       });
     };
   }
@@ -1365,7 +1385,7 @@
           if (multi) draft[field] = (Array.isArray(draft[field]) ? draft[field] : []).concat(ok);
           else draft[field] = ok[0] || '';
           renderEditorFields();
-          toast(`已加入 ${ok.length} 张`);
+          ok.length && toast(`已加入 ${ok.length} 张（仅本机可见）`);
         });
       };
     });
@@ -1504,13 +1524,32 @@
     </div>`;
 
     const ph = (C.photos || []);
+    const localN = countLocalPhotos();
+    const usedB = storeBytes();
+    const pct = Math.min(100, Math.round(usedB / 5242880 * 100));
     const photoHtml = `<div class="admin-group">
-      <h3>照片宇宙 <span class="admin-count">${ph.length}</span>
+      <h3>照片 <span class="admin-count">${ph.length}</span>
         <button class="admin-add" data-new="photos">+ 添加</button></h3>
-      <p class="admin-hint">上传后照片会变成围着中心旋转的星，点开看大图。</p>
+      <div class="ph-sync${localN ? ' warn' : ''}">
+        <div class="ph-sync-bar"><i style="width:${Math.max(pct, 2)}%"></i></div>
+        <div class="ph-sync-txt">这台设备的浏览器已用 <b>${fmtSize(usedB)}</b> / 约 5 MB${localN ? ` · 有 <b>${localN}</b> 张照片只存在这台设备` : ''}${storageFull ? ' · <b>已经存不下了</b>' : ''}</div>
+      </div>
+      <ul class="ph-legend">
+        <li><span class="ph-tag ok">全设备可见</span>照片文件放在网站文件夹 <code>photos/</code> 里，发布后手机、电脑、她的手机打开都能看到。</li>
+        <li><span class="ph-tag local">仅本机</span>直接在网页里上传的照片只存在当前这台设备的浏览器里，换个设备或清缓存就没了。</li>
+      </ul>
+      <details class="ph-howto"><summary>手机上加的照片，怎么让电脑也能看到？</summary>
+        <ol>
+          <li>手机上打开网站 → 管理设置 → 「备份为 JSON」，把文件发到电脑（微信传给自己）。</li>
+          <li>电脑上双击 <code>D:\\恋爱手册\\添加照片.cmd</code>，把照片拖上去（会自动压缩 + 更新 data.js）。</li>
+          <li>运行 <code>scripts\\build-pages.ps1</code>，再 <code>git commit</code> + <code>git push</code>。</li>
+          <li>等 1~2 分钟，手机和电脑 Ctrl + F5，两边就都有了。</li>
+        </ol>
+        <p class="admin-hint">之所以会这样：这是一个纯静态网站，用 GitHub Pages 托管，没有服务器和账号系统。网页里加的任何东西只能存在当前浏览器（localStorage，约 5 MB），照片又特别占地方，所以必须放进网站文件夹再发布，才会对所有人生效。</p>
+      </details>
       <div class="chip-list">${ph.map((x, i) =>
-      `<button class="chip chip-photo" data-edit="photos:${i}">
-          <img src="${esc(x.file)}" alt="">${esc((x.caption || '').slice(0, 8))}</button>`).join('') ||
+      `<button class="chip chip-photo${isLocalPhoto(x.file) ? ' is-local' : ''}" data-edit="photos:${i}">
+          <img src="${esc(x.file)}" alt="">${esc((x.caption || '').slice(0, 8))}${isLocalPhoto(x.file) ? '<span class="ph-tag local mini">仅本机</span>' : ''}</button>`).join('') ||
       '<span class="admin-hint">还没有照片</span>'}</div>
     </div>`;
 

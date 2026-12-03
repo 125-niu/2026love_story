@@ -630,3 +630,25 @@
 /* 首页四张卡片：2 x 2 更稳 */
 .home-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 880px; }
 @media (max-width: 700px) { .home-cards { grid-template-columns: 1fr; } }
+
+/* ---------- 照片来源说明（管理页） ---------- */
+.ph-sync { margin: 0 0 16px; }
+.ph-sync-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.09); overflow: hidden; }
+.ph-sync-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #8f9aa6, #e8ebef); transition: width .4s; }
+.ph-sync.warn .ph-sync-bar i { background: linear-gradient(90deg, #8a6a3a, var(--accent2)); }
+.ph-sync-txt { margin-top: 9px; font-size: .78rem; line-height: 1.6; color: var(--silver-400); letter-spacing: .02em; }
+.ph-sync-txt b { color: var(--silver-100); font-weight: 600; }
+.ph-legend { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 9px; }
+.ph-legend li { font-size: .8rem; line-height: 1.75; color: rgba(210,216,224,.76); }
+.ph-tag { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 6px; font-size: .68rem; letter-spacing: .06em; border: 1px solid rgba(255,255,255,.16); color: #e8ebef; vertical-align: 1px; white-space: nowrap; }
+.ph-tag.ok { border-color: rgba(150,200,170,.45); color: #bfe0cb; background: rgba(120,180,140,.10); }
+.ph-tag.local { border-color: rgba(230,217,188,.5); color: var(--accent2); background: rgba(230,217,188,.10); }
+.ph-tag.mini { margin: 6px 0 0; display: block; text-align: center; font-size: .6rem; padding: 1px 4px; }
+.ph-howto { margin: 0 0 18px; border: 1px solid rgba(255,255,255,.10); border-radius: 14px; padding: 0 16px; background: rgba(255,255,255,.02); }
+.ph-howto summary { cursor: pointer; padding: 13px 0; font-size: .82rem; color: var(--silver-100); list-style: none; }
+.ph-howto summary::-webkit-details-marker { display: none; }
+.ph-howto summary::before { content: '＋ '; color: var(--accent2); }
+.ph-howto[open] summary::before { content: '－ '; }
+.ph-howto ol { margin: 0 0 12px; padding-left: 1.25em; font-size: .8rem; line-height: 1.95; color: rgba(210,216,224,.8); }
+.ph-howto code { background: rgba(255,255,255,.07); border-radius: 4px; padding: 1px 5px; font-size: .76rem; color: var(--silver-100); }
+.chip-photo.is-local { box-shadow: inset 0 0 0 1px rgba(230,217,188,.35); }
