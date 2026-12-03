@@ -41,6 +41,25 @@
   let start = new Date(C.startDate).getTime();
   if (isNaN(start)) start = 0;
 
+  /* ---------------- 视角：谁在看这个网站 ---------------- */
+  // 数据里「我」= 刘玉衡，「她」= 檀可妮（固定不变）
+  // 显示时按当前访客换算：访客永远是「我」，另一半是「她 / 他」
+  let role = '';
+  let booted = false;
+  try { role = localStorage.getItem('love_role') || ''; } catch (e) { role = ''; }
+
+  function selfTok() { return role === 'her' ? '她' : '我'; }
+  function otherTok() { return role === 'her' ? '我' : '她'; }
+  function dispWho(w) {
+    if (!w) return '';
+    if (w === '我们') return '我们';
+    if (w === selfTok()) return '我';
+    return role === 'her' ? '他' : '她';
+  }
+  function selfName() { return role === 'her' ? (C.herName || '她') : (C.myName || '我'); }
+  function otherName() { return role === 'her' ? (C.myName || '我') : (C.herName || '她'); }
+  function initials(name) { return String(name || '·').slice(-1); }
+
   function deepMerge(base, over) {
     if (Array.isArray(over)) return over.slice();
     if (!over || typeof over !== 'object') return over === undefined ? base : over;
@@ -126,8 +145,8 @@
   /* ---------------- 答案门 ---------------- */
   (function initGate() {
     const gate = $('gate'), cfg = (window.CONFIG && window.CONFIG.accessGate) || {};
-    if (!cfg.enabled || !cfg.answer) { gate.style.display = 'none'; return; }
-    if (sessionStorage.getItem('love_gate_ok') === '1') { gate.style.display = 'none'; return; }
+    if (!cfg.enabled || !cfg.answer) { gate.style.display = 'none'; ensureRole(); return; }
+    if (sessionStorage.getItem('love_gate_ok') === '1') { gate.style.display = 'none'; ensureRole(); return; }
     $('gateQuestion').textContent = cfg.question || '只有我们知道的答案';
     const norm = s => String(s || '').replace(/\s+/g, '').toLowerCase();
     function submit() {
@@ -137,7 +156,7 @@
       if (list.some(a => norm(a) === val && norm(a) !== '')) {
         sessionStorage.setItem('love_gate_ok', '1');
         gate.style.opacity = '0';
-        setTimeout(() => { gate.style.display = 'none'; }, 500);
+        setTimeout(() => { gate.style.display = 'none'; ensureRole(); }, 500);
       } else {
         $('gateErr').textContent = cfg.hintWrong || '不对哦，再想想';
         $('gateInput').value = '';
@@ -258,6 +277,12 @@
     const todayK = todayStr();
     const moodOf = w => (C.moods || []).find(m =>
       (m.date || '').slice(0, 10) === todayK && (m.who || '我') === w);
+    const moodCells = [selfTok(), otherTok()].map(t => {
+      const rec = moodOf(t);
+      const cls = t === '我' ? 'me' : 'her';
+      return `<div class="hm-item"><span class="hm-who ${cls}">${esc(dispWho(t))}</span>
+        <span class="hm-emoji">${rec ? esc(rec.mood || '·') : '·'}</span></div>`;
+    }).join('');
 
     $('homeCards').innerHTML = `
       <div class="home-card">
@@ -274,12 +299,7 @@
       </div>
       <div class="home-card">
         <div class="hc-label">今日心情</div>
-        <div class="hm-pair">
-          <div class="hm-item"><span class="hm-who me">我</span>
-            <span class="hm-emoji">${moodOf('我') ? esc(moodOf('我').mood || '·') : '·'}</span></div>
-          <div class="hm-item"><span class="hm-who her">她</span>
-            <span class="hm-emoji">${moodOf('她') ? esc(moodOf('她').mood || '·') : '·'}</span></div>
-        </div>
+        <div class="hm-pair">${moodCells}</div>
         <p class="hc-mini">${(moodOf('我') || moodOf('她')) ? '今天已经记下了' : '还没记，去「恋爱日历」点一下'}</p>
       </div>
       <div class="home-card">
@@ -508,17 +528,18 @@
   function whoBadge(who) {
     const w = who || '我们';
     const cls = w === '我' ? 'me' : w === '她' ? 'her' : 'us';
-    return `<span class="who-badge ${cls}">${esc(w)}</span>`;
+    return `<span class="who-badge ${cls}">${esc(dispWho(w))}</span>`;
   }
 
   function moodLine(key, who, moods, canMood) {
     const rec = moods.find(m => (m.who || '我') === who);
+    const isSelf = who === selfTok();
     const chips = canMood ? `<div class="mood-row">${MOODS.map(m =>
       `<button class="mood-chip${rec && rec.mood === m ? ' on' : ''}" data-mood="${m}" data-who="${who}">${m}</button>`
     ).join('')}</div>` : '';
     const state = rec
       ? `<span class="ml-now">${esc(rec.mood || '')} ${esc(rec.text || '')}</span>`
-      : `<span class="ml-now empty">${who === '我' ? '我' : '她'}还没记</span>`;
+      : `<span class="ml-now empty">${isSelf ? '我' : dispWho(who)}还没记</span>`;
     return `<div class="mood-line">
       <div class="ml-head">${whoBadge(who)}${state}</div>
       ${chips}
@@ -541,8 +562,8 @@
     if (canMood) {
       html += `<div class="cd-mood">
           <div class="cd-mood-label">${isToday ? '今天的心情' : '这天的心情'}（分开记）</div>
-          ${moodLine(key, '我', moods, canMood)}
-          ${moodLine(key, '她', moods, canMood)}
+          ${moodLine(key, selfTok(), moods, canMood)}
+          ${moodLine(key, otherTok(), moods, canMood)}
         </div>`;
     }
     $('calDetail').innerHTML = html;
@@ -573,9 +594,12 @@
   }
 
   function renderMoodBlocks() {
+    const st = selfTok(), ot = otherTok();
+    const clsOf = t => t === '我' ? 'me' : 'her';
+    const titleOf = t => t === st ? '我的心情' : dispWho(t) + '的心情';
     $('moodChart').innerHTML =
-      `<div class="mood-col"><h5 class="mood-col-h me">我的心情</h5>${moodBarsFor('我')}</div>
-       <div class="mood-col"><h5 class="mood-col-h her">她的心情</h5>${moodBarsFor('她')}</div>`;
+      `<div class="mood-col"><h5 class="mood-col-h ${clsOf(st)}">${titleOf(st)}</h5>${moodBarsFor(st)}</div>
+       <div class="mood-col"><h5 class="mood-col-h ${clsOf(ot)}">${titleOf(ot)}</h5>${moodBarsFor(ot)}</div>`;
 
     const list = (C.moods || []).map((m, i) => ({ m, i }))
       .sort((a, b) => (b.m.date || '').localeCompare(a.m.date || ''));
@@ -617,7 +641,8 @@
   function renderMemToolbar() {
     const box = $('memToolbar'); if (!box) return;
     if (memMode === 'diary') {
-      const opts = [['all', '全部'], ['我', '我写的'], ['她', '她写的']];
+      const st = selfTok(), ot = otherTok();
+      const opts = [['all', '全部'], [st, '我写的'], [ot, dispWho(ot) + '写的']];
       box.innerHTML = `<div class="mem-filter">${opts.map(([v, l]) =>
         `<button class="fchip${memFilter === v ? ' active' : ''}" data-filter="${v}">${l}</button>`).join('')}</div>
         <button class="mini-add" data-new="moments">＋ 记录今天</button>`;
@@ -653,7 +678,7 @@
       return;
     }
     if (!list.length) {
-      box.innerHTML = `<p class="empty-note">还没有「${esc(memFilter)}」写的记忆</p>`;
+      box.innerHTML = `<p class="empty-note">还没有「${esc(dispWho(memFilter))}」写的记忆</p>`;
       return;
     }
     box.innerHTML = list.map(({ m, i }, n) => {
@@ -738,7 +763,7 @@
   /* ---------------- 06 恋爱记忆 · 成书 ---------------- */
   function memoirMarkdown() {
     const ms = (C.moments || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-    let md = `# ${C.herName || ''} & ${C.myName || ''} 的恋爱记忆\n\n`;
+    let md = `# ${selfName()} & ${otherName()} 的恋爱记忆\n\n`;
     md += `从 ${fmtDate(C.startDate)} 开始 · 共 ${ms.length} 篇\n\n`;
     let year = null;
     ms.forEach(m => {
@@ -763,7 +788,7 @@
       return;
     }
     let html = `<div class="memoir-cover">
-      <div class="memoir-title">${esc(C.herName || '')} &amp; ${esc(C.myName || '')}</div>
+      <div class="memoir-title">${esc(selfName())} &amp; ${esc(otherName())}</div>
       <div class="memoir-sub">我们的恋爱记忆</div>
       <div class="memoir-meta">从 ${esc(fmtDate(C.startDate))} 开始 · 共 ${ms.length} 篇 · 由「恋爱点滴」自动装订</div>
     </div>`;
@@ -1610,6 +1635,54 @@
   refreshAll();
   tick(); setInterval(tick, 1000);
   bindUniverseUpload();
+
+  /* ---------------- 身份视角（谁在浏览） ---------------- */
+  function fillWho() {
+    $('whoNameMe').textContent = C.myName || '我';
+    $('whoNameHer').textContent = C.herName || '她';
+    const cards = document.querySelectorAll('.who-card');
+    if (cards[0]) cards[0].querySelector('.who-avatar').textContent = initials(C.myName);
+    if (cards[1]) cards[1].querySelector('.who-avatar').textContent = initials(C.herName);
+  }
+
+  function ensureRole() {
+    const el = $('who');
+    if (!el) return;
+    if (role) { el.classList.add('hidden'); applyRole(); return; }
+    fillWho();
+    el.classList.remove('hidden');
+  }
+
+  function applyRole() {
+    const n = $('coverRoleName');
+    if (n) n.textContent = selfName();
+    const lm = $('luckWhoMe'), lh = $('luckWhoHer');
+    if (lm) lm.textContent = dispWho('我') + '的签';
+    if (lh) lh.textContent = dispWho('她') + '的签';
+    const cm = $('luckColMe'), ch = $('luckColHer');
+    if (cm) cm.style.order = role === 'her' ? '2' : '1';
+    if (ch) ch.style.order = role === 'her' ? '1' : '2';
+    if (booted) renderView(currentView);
+  }
+
+  document.querySelectorAll('.who-card').forEach(b => {
+    b.onclick = () => {
+      role = b.dataset.role || 'me';
+      try { localStorage.setItem('love_role', role); } catch (e) { }
+      const el = $('who'); if (el) el.classList.add('hidden');
+      applyRole();
+      toast(role === 'her' ? `欢迎你，${C.herName || '她'}` : `欢迎回来，${C.myName || '我'}`);
+    };
+  });
+
+  const switchBtn = $('switchRole');
+  if (switchBtn) switchBtn.onclick = () => {
+    fillWho();
+    $('who').classList.remove('hidden');
+  };
+
+  booted = true;
+  applyRole();
 
   $('enterBtn').onclick = () => { $('cover').classList.add('hidden'); $('hub').classList.add('active'); };
   $('hubBackBtn').onclick = () => { $('hub').classList.remove('active'); $('cover').classList.remove('hidden'); };

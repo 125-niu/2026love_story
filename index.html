@@ -8,8 +8,8 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>给 {name} 的宇宙</title>
-  <link rel="stylesheet" href="css/style.css?v=20261203b">
-  <link rel="stylesheet" href="css/extra.css?v=20261203b">
+  <link rel="stylesheet" href="css/style.css?v=20261203c">
+  <link rel="stylesheet" href="css/extra.css?v=20261203c">
 </head>
 <body>
   <canvas id="starfield"></canvas>
@@ -27,6 +27,27 @@
     </div>
   </div>
 
+  <!-- ============ 身份选择（决定用第几人称看这个网站） ============ -->
+  <div id="who" class="who hidden">
+    <div class="who-box">
+      <p class="gate-eyebrow">WHO ARE YOU</p>
+      <h2>你是哪一位？</h2>
+      <p class="who-sub">选一下，我换成你的视角来讲我们的故事</p>
+      <div class="who-cards">
+        <button class="who-card" data-role="me">
+          <span class="who-avatar">衡</span>
+          <span class="who-name" id="whoNameMe">刘玉衡</span>
+          <span class="who-note">我是 · 第一人称</span>
+        </button>
+        <button class="who-card" data-role="her">
+          <span class="who-avatar">妮</span>
+          <span class="who-name" id="whoNameHer">檀可妮</span>
+          <span class="who-note">我是 · 第一人称</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ 封面 ============ -->
   <div id="cover" class="cover">
     <div class="hero-planet"></div>
@@ -35,6 +56,7 @@
     <p class="hero-sub" id="heroSub">从遇见你那天起，所有的星星都有了名字。</p>
     <button class="btn" id="enterBtn">进入我们的故事</button>
     <p class="hero-hint">点一下，走进只属于我们的地方</p>
+    <p class="hero-switch">现在是 <b id="coverRoleName">刘玉衡</b> 在看 · <button id="switchRole">切换身份</button></p>
   </div>
 
   <!-- ============ 总览 ============ -->
@@ -235,8 +257,8 @@
         <h2>今天也顺顺利利</h2>
         <p class="subtitle">各自抽一签，明天再来</p>
         <div class="luck-pair">
-          <div class="luck-col">
-            <div class="luck-who">我的签</div>
+          <div class="luck-col" id="luckColMe">
+            <div class="luck-who" id="luckWhoMe">我的签</div>
             <div class="luck-stick" id="luckStickMe">
               <div class="luck-inner">
                 <div class="luck-level" id="luckLevelMe">—</div>
@@ -245,8 +267,8 @@
             </div>
             <button class="mini-add" id="luckDrawMe">抽 签</button>
           </div>
-          <div class="luck-col">
-            <div class="luck-who">她的签</div>
+          <div class="luck-col" id="luckColHer">
+            <div class="luck-who" id="luckWhoHer">她的签</div>
             <div class="luck-stick" id="luckStickHer">
               <div class="luck-inner">
                 <div class="luck-level" id="luckLevelHer">—</div>
@@ -296,10 +318,10 @@
   <div class="confetti" id="confetti"></div>
   <div class="toast" id="toast"></div>
 
-  <script src="data.js?v=20261203b"></script>
-  <script src="js/placeholder.js?v=20261203b"></script>
-  <script src="js/starfield.js?v=20261203b"></script>
-  <script src="js/universe.js?v=20261203b"></script>
-  <script src="js/main.js?v=20261203b"></script>
+  <script src="data.js?v=20261203c"></script>
+  <script src="js/placeholder.js?v=20261203c"></script>
+  <script src="js/starfield.js?v=20261203c"></script>
+  <script src="js/universe.js?v=20261203c"></script>
+  <script src="js/main.js?v=20261203c"></script>
 </body>
 </html>
