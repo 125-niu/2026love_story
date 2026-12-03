@@ -500,3 +500,9 @@
   .moment-card { padding: 16px 18px; }
   .sub-h-actions { margin-left: 0; width: 100%; }
 }
+
+/* ---------- 收尾微调 ---------- */
+.cal-main { align-items: stretch; }
+#view-calendar .anniv-list, #view-calendar .countdown-list { max-width: 1000px; }
+#view-memories .subtitle { margin-bottom: 20px; }
+#view-calendar .cal-side { display: flex; flex-direction: column; }
