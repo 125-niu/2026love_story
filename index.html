@@ -8,8 +8,8 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>给 {name} 的宇宙</title>
-  <link rel="stylesheet" href="css/style.css?v=20261202a">
-  <link rel="stylesheet" href="css/extra.css?v=20261202a">
+  <link rel="stylesheet" href="css/style.css?v=20261203a">
+  <link rel="stylesheet" href="css/extra.css?v=20261203a">
 </head>
 <body>
   <canvas id="starfield"></canvas>
@@ -77,46 +77,66 @@
         <p class="home-date" id="homeDate"></p>
       </section>
 
-      <!-- 02 纪念日 -->
-      <section class="view" id="view-anniversaries">
-        <p class="section-tag">DATES · 纪念日</p>
-        <h2>值得记住的每一天</h2>
-        <p class="subtitle">大大小小的日子，串起我们的故事</p>
-        <div class="view-toolbar">
-          <button class="mini-add" data-new="anniversaries">＋ 添加纪念日</button>
-          <button class="mini-add" data-new="countdowns">＋ 添加倒计时</button>
-        </div>
-        <div class="anniv-list" id="annivList"></div>
-        <h3 class="sub-h">未来倒计时</h3>
-        <div class="countdown-list" id="countdownList"></div>
-      </section>
-
-      <!-- 03 恋爱日历 -->
+      <!-- 02 恋爱日历（日历 + 纪念日 + 心情 合一） -->
       <section class="view" id="view-calendar">
         <p class="section-tag">CALENDAR · 恋爱日历</p>
         <h2>我们把日子过成了星星</h2>
-        <p class="subtitle">有记录的日子会亮起来，点一天看看那天发生了什么</p>
-        <div class="cal-wrap">
-          <div class="cal-head">
-            <button class="cal-nav" id="calPrev">←</button>
-            <span id="calTitle">2026 年 12 月</span>
-            <button class="cal-nav" id="calNext">→</button>
+
+        <div class="cal-hero" id="calHero"></div>
+
+        <div class="cal-main">
+          <div class="cal-panel">
+            <div class="cal-head">
+              <button class="cal-nav" id="calPrev" title="上个月">←</button>
+              <span id="calTitle">2026 年 12 月</span>
+              <button class="cal-nav" id="calNext" title="下个月">→</button>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+            <div class="cal-legend">
+              <span><i class="dot moment"></i>点滴</span>
+              <span><i class="dot anniv"></i>纪念日</span>
+              <span><i class="dot mood"></i>心情</span>
+            </div>
           </div>
-          <div class="cal-grid" id="calGrid"></div>
+          <div class="cal-side" id="calDetail"></div>
         </div>
-        <div class="cal-detail" id="calDetail"></div>
+
+        <h3 class="sub-h">纪念日 &amp; 倒计时
+          <span class="sub-h-actions">
+            <button class="mini-add mini-sm" data-new="anniversaries">＋ 纪念日</button>
+            <button class="mini-add mini-sm" data-new="countdowns">＋ 倒计时</button>
+          </span>
+        </h3>
+        <div class="anniv-list" id="annivList"></div>
+        <div class="countdown-list" id="countdownList"></div>
+
+        <h3 class="sub-h">心情记录</h3>
+        <div class="mood-chart" id="moodChart"></div>
+        <div class="mood-list" id="moodList"></div>
       </section>
 
-      <!-- 04 恋爱点滴 -->
-      <section class="view" id="view-moments">
-        <p class="section-tag">DIARY · 恋爱点滴</p>
-        <h2>一天一天的故事</h2>
-        <p class="subtitle">每一个日期后面，都是我们彼此的记忆</p>
-        <div class="view-toolbar"><button class="mini-add" data-new="moments">＋ 记录今天</button></div>
-        <div class="timeline" id="momentsList"></div>
+      <!-- 03 恋爱记忆（点滴 → 成书） -->
+      <section class="view" id="view-memories">
+        <p class="section-tag">MEMORIES · 恋爱记忆</p>
+        <h2>一天一天，成了一本书</h2>
+        <p class="subtitle" id="memSubtitle">每一个日期后面，都是我们彼此的记忆</p>
+
+        <div class="seg" id="memSeg">
+          <button class="seg-btn active" data-seg="diary">点滴 · <span id="memCount">0</span> 篇</button>
+          <button class="seg-btn" data-seg="book">成书 · 我们的记忆</button>
+        </div>
+
+        <div class="view-toolbar" id="memToolbar"></div>
+
+        <div class="mem-pane active" id="memPaneDiary">
+          <div class="moment-columns" id="momentsList"></div>
+        </div>
+        <div class="mem-pane" id="memPaneBook">
+          <div class="memoir" id="memoirBody"></div>
+        </div>
       </section>
 
-      <!-- 05 照片宇宙 -->
+      <!-- 04 照片宇宙 -->
       <section class="view view-universe" id="view-universe">
         <p class="section-tag">PHOTO UNIVERSE · 照片宇宙</p>
         <h2>你是我的宇宙中心</h2>
@@ -128,17 +148,7 @@
         <p class="final-message" id="finalMessage"></p>
       </section>
 
-      <!-- 06 心情日记 -->
-      <section class="view" id="view-mood">
-        <p class="section-tag">MOOD · 心情日记</p>
-        <h2>今天你是什么心情</h2>
-        <p class="subtitle">点一个表情，记下这一刻</p>
-        <div class="mood-picker" id="moodPicker"></div>
-        <div class="mood-chart" id="moodChart"></div>
-        <div class="mood-list" id="moodList"></div>
-      </section>
-
-      <!-- 07 悄悄话 -->
+      <!-- 05 悄悄话 -->
       <section class="view" id="view-letters">
         <p class="section-tag">LETTERS · 悄悄话</p>
         <h2>想对你说，但没说出口</h2>
@@ -147,19 +157,7 @@
         <div class="letter-list" id="letterList"></div>
       </section>
 
-      <!-- 08 回忆录 -->
-      <section class="view" id="view-memoir">
-        <p class="section-tag">MEMOIR · 回忆录</p>
-        <h2>我们的书</h2>
-        <p class="subtitle">把所有点滴自动装订成一本，可以导出保存</p>
-        <div class="view-toolbar">
-          <button class="mini-add" id="memoirExport">↓ 导出 Markdown</button>
-          <button class="mini-add" id="memoirPrint">⎙ 打印 / 存 PDF</button>
-        </div>
-        <div class="memoir" id="memoirBody"></div>
-      </section>
-
-      <!-- 09 恋爱清单 -->
+      <!-- 06 恋爱清单 -->
       <section class="view" id="view-checklist">
         <p class="section-tag">BUCKET LIST · 恋爱清单</p>
         <h2>想和你一起做的事</h2>
@@ -169,7 +167,7 @@
         <div class="checklist" id="checklist"></div>
       </section>
 
-      <!-- 10 心愿单 -->
+      <!-- 07 心愿单 -->
       <section class="view" id="view-wishlist">
         <p class="section-tag">WISHLIST · 心愿单</p>
         <h2>想给你的，想一起去的</h2>
@@ -178,7 +176,7 @@
         <div class="wish-list" id="wishList"></div>
       </section>
 
-      <!-- 11 我们的歌 -->
+      <!-- 08 我们的歌 -->
       <section class="view" id="view-songs">
         <p class="section-tag">SONGS · 我们的歌</p>
         <h2>每一首，都是一段回忆</h2>
@@ -187,7 +185,7 @@
         <div class="song-list" id="songList"></div>
       </section>
 
-      <!-- 12 一起看的电影 -->
+      <!-- 09 一起看的电影 -->
       <section class="view" id="view-movies">
         <p class="section-tag">MOVIES · 一起看的电影</p>
         <h2>光暗下来的那两个小时</h2>
@@ -196,7 +194,7 @@
         <div class="movie-list" id="movieList"></div>
       </section>
 
-      <!-- 13 我们的问答 -->
+      <!-- 10 我们的问答 -->
       <section class="view" id="view-quiz">
         <p class="section-tag">QUIZ · 问答</p>
         <h2 id="quizTitle">关于我们的小问答</h2>
@@ -205,7 +203,7 @@
         <div class="progress" id="progress"></div>
       </section>
 
-      <!-- 14 记忆翻牌 -->
+      <!-- 11 记忆翻牌 -->
       <section class="view" id="view-memory">
         <p class="section-tag">MEMORY · 记忆翻牌</p>
         <h2>把我们的照片翻成一对</h2>
@@ -217,7 +215,7 @@
         <div class="memory-grid" id="memoryGrid"></div>
       </section>
 
-      <!-- 15 命运转盘 -->
+      <!-- 12 命运转盘 -->
       <section class="view" id="view-wheel">
         <p class="section-tag">WHEEL · 命运转盘</p>
         <h2>今天听宇宙的</h2>
@@ -231,7 +229,7 @@
         <div class="view-toolbar"><button class="mini-add" data-new="wheelOptions">＋ 编辑选项</button></div>
       </section>
 
-      <!-- 16 恋爱签 -->
+      <!-- 13 恋爱签 -->
       <section class="view" id="view-luck">
         <p class="section-tag">LUCK · 恋爱签</p>
         <h2>今天也顺顺利利</h2>
@@ -283,10 +281,10 @@
   <div class="confetti" id="confetti"></div>
   <div class="toast" id="toast"></div>
 
-  <script src="data.js?v=20261202a"></script>
-  <script src="js/placeholder.js?v=20261202a"></script>
-  <script src="js/starfield.js?v=20261202a"></script>
-  <script src="js/universe.js?v=20261202a"></script>
-  <script src="js/main.js?v=20261202a"></script>
+  <script src="data.js?v=20261203a"></script>
+  <script src="js/placeholder.js?v=20261203a"></script>
+  <script src="js/starfield.js?v=20261203a"></script>
+  <script src="js/universe.js?v=20261203a"></script>
+  <script src="js/main.js?v=20261203a"></script>
 </body>
 </html>

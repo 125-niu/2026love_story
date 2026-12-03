@@ -329,17 +329,20 @@
 /* ---------- 打印 / 存 PDF（只打印回忆录） ---------- */
 @media print {
   body { overflow: visible; background: #fff; color: #000; }
-  #starfield, #gate, #cover, #hub, .app-header, #lightbox, .toast, .confetti, .editor, .view-toolbar { display: none !important; }
+  #starfield, #gate, #cover, #hub, .app-header, #lightbox, .toast, .confetti, .editor,
+  .view-toolbar, #memSeg, #memPaneDiary { display: none !important; }
   .app { position: static; opacity: 1; transform: none; display: block; }
   .views { position: static; }
   .view { position: static; display: none !important; opacity: 1; transform: none; padding: 0; }
-  #view-memoir { display: block !important; }
+  #view-memories { display: block !important; }
+  .mem-pane { display: block !important; }
   .section-tag, .subtitle, .view h2, .memoir-title, .luck-level {
     background: none !important; color: #111 !important; -webkit-text-fill-color: #111 !important;
   }
   .memoir-entry p, .memoir-entry h4, .me-date, .memoir-meta, .memoir-year h3 { color: #222 !important; }
   .memoir-entry { border-left-color: #bbb; }
   .memoir-cover { border-bottom-color: #ccc; }
+  .memoir-entry img, .me-photos img { display: none !important; }
 }
 
 /* ---------- 响应式 ---------- */
@@ -380,4 +383,120 @@
   .editor-actions { flex-wrap: wrap; }
   .btn-s { flex: 1 1 100%; }
   .tab { padding: 6px 11px; font-size: .74rem; }
+}
+
+/* ============================================================
+   恋爱日历（日历 + 纪念日 + 心情 合一）
+   ============================================================ */
+.cal-hero {
+  width: 100%; max-width: 1000px; margin-bottom: 20px; text-align: left; overflow: hidden;
+  border-radius: 20px; border: 1px solid rgba(230,217,188,.28);
+  background: linear-gradient(120deg, rgba(230,217,188,.10), rgba(255,255,255,.02) 42%, rgba(216,222,231,.06));
+  box-shadow: 0 18px 50px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.ch-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 26px; flex-wrap: wrap; }
+.ch-label { font-size: .68rem; letter-spacing: .28em; color: var(--silver-500); margin-bottom: 8px; }
+.ch-title { font-size: 1.35rem; font-weight: 400; color: var(--silver-100); }
+.ch-date { font-size: .78rem; color: var(--silver-400); margin-top: 6px; }
+.ch-num { text-align: right; }
+.ch-days { font-size: 2.8rem; font-weight: 200; line-height: 1; font-variant-numeric: tabular-nums; background: var(--sheen); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ch-days small { font-size: .9rem; margin-left: 6px; -webkit-text-fill-color: var(--silver-400); }
+.ch-prog { width: 150px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.12); margin: 10px 0 0 auto; overflow: hidden; }
+.ch-prog i { display: block; height: 100%; background: var(--sheen); transition: width .8s ease; }
+.ch-together { padding: 10px 26px; font-size: .76rem; letter-spacing: .12em; color: var(--silver-500); border-top: 1px solid rgba(255,255,255,.07); }
+.ch-together b { color: var(--silver-200); font-weight: 500; font-size: .95rem; letter-spacing: .04em; }
+
+.cal-main {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 18px; width: 100%; max-width: 1000px; align-items: start;
+}
+.cal-panel {
+  padding: 18px; border-radius: 20px; border: 1px solid var(--border);
+  background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.015));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 16px 40px rgba(0,0,0,.25);
+}
+.cal-side {
+  min-height: 300px; padding: 20px; border-radius: 20px;
+  border: 1px solid var(--border); background: rgba(255,255,255,.028); text-align: left;
+}
+.cal-grid { gap: 5px; }
+.cal-cell { font-size: .8rem; border-radius: 10px; }
+.cal-cell.sel { border-color: rgba(216,222,231,.8); background: rgba(216,222,231,.16); color: #fff; box-shadow: 0 0 0 1px rgba(216,222,231,.28); }
+.cal-legend { display: flex; gap: 16px; justify-content: center; margin-top: 14px; font-size: .7rem; color: var(--silver-500); letter-spacing: .06em; }
+.cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+.cd-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.cd-date { font-size: 1rem; color: var(--silver-100); letter-spacing: .05em; }
+.cd-week { font-size: .7rem; color: var(--silver-500); letter-spacing: .1em; }
+.cd-mood { margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,.1); }
+.cd-mood-label { font-size: .72rem; color: var(--silver-500); letter-spacing: .1em; margin-bottom: 10px; }
+.mood-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.mood-chip {
+  width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border);
+  background: rgba(255,255,255,.04); font-size: 1.15rem; cursor: pointer; transition: .22s;
+  display: flex; align-items: center; justify-content: center;
+}
+.mood-chip:hover { transform: translateY(-3px) scale(1.08); border-color: rgba(216,222,231,.6); background: rgba(216,222,231,.12); }
+
+.sub-h { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.sub-h-actions { display: inline-flex; gap: 8px; margin-left: auto; }
+.mini-add.mini-sm { padding: 6px 13px; font-size: .74rem; }
+
+/* ============================================================
+   恋爱记忆（点滴双列 + 成书）
+   ============================================================ */
+.seg {
+  display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 18px;
+  border-radius: 30px; border: 1px solid var(--border); background: rgba(0,0,0,.28);
+}
+.seg-btn {
+  border: none; background: none; color: var(--silver-400); padding: 9px 22px; border-radius: 24px;
+  cursor: pointer; font-size: .84rem; font-family: inherit; transition: .25s;
+  letter-spacing: .06em; white-space: nowrap;
+}
+.seg-btn:hover { color: var(--silver-100); }
+.seg-btn.active { background: var(--sheen); color: #0b0e13; font-weight: 600; box-shadow: 0 6px 18px rgba(216,222,231,.18); }
+
+.mem-pane { display: none; width: 100%; }
+.mem-pane.active { display: block; }
+
+.moment-columns { columns: 2; column-gap: 18px; width: 100%; max-width: 1080px; text-align: left; }
+.moment-card {
+  break-inside: avoid; -webkit-column-break-inside: avoid; page-break-inside: avoid;
+  display: block; margin: 0 0 18px; padding: 20px 22px; border-radius: 18px;
+  border: 1px solid var(--border);
+  background: linear-gradient(155deg, rgba(255,255,255,.062), rgba(255,255,255,.014));
+  box-shadow: 0 14px 36px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.07);
+  transition: transform .35s, box-shadow .35s, border-color .35s;
+}
+.moment-card:hover { transform: translateY(-4px); border-color: rgba(216,222,231,.38); box-shadow: 0 24px 56px rgba(0,0,0,.45); }
+.mc-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.mc-date { font-size: .72rem; letter-spacing: .14em; color: var(--accent2); }
+.mc-no { font-size: .62rem; letter-spacing: .16em; color: var(--silver-500); margin-left: auto; }
+.mc-top .item-edit { margin-left: 8px; }
+.mc-title { font-size: 1.1rem; font-weight: 500; color: var(--silver-100); margin-bottom: 8px; line-height: 1.5; }
+.mc-text { font-size: .9rem; line-height: 1.85; color: var(--silver-300); }
+.mc-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 7px; margin-top: 12px; }
+.mc-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; border: 1px solid var(--border); cursor: zoom-in; transition: transform .3s; }
+.mc-photos img:hover { transform: scale(1.04); }
+.me-photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.me-photos img { width: 88px; height: 88px; object-fit: cover; border-radius: 9px; border: 1px solid var(--border); }
+
+@media (max-width: 900px) {
+  .cal-main { grid-template-columns: 1fr; }
+  .cal-side { min-height: 0; }
+  .moment-columns { columns: 1; max-width: 640px; }
+}
+@media (max-width: 700px) {
+  .ch-inner { padding: 16px 18px; gap: 14px; }
+  .ch-days { font-size: 2rem; }
+  .ch-prog { width: 110px; }
+  .ch-together { padding: 9px 18px; }
+  .cal-panel { padding: 12px; }
+  .cal-grid { gap: 3px; }
+  .cal-cell { font-size: .72rem; }
+  .cal-side { padding: 16px; }
+  .seg-btn { padding: 8px 14px; font-size: .76rem; }
+  .moment-card { padding: 16px 18px; }
+  .sub-h-actions { margin-left: 0; width: 100%; }
 }
