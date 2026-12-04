@@ -284,7 +284,7 @@
     { id: 'home', name: '我们的日子', icon: '◷', en: 'OUR DAYS', desc: '在一起之后的每一秒', g: 0 },
     { id: 'calendar', name: '恋爱日历', icon: '▤', en: 'CALENDAR', desc: '日历·纪念日·心情', g: 0 },
     { id: 'memories', name: '恋爱记忆', icon: '❧', en: 'MEMORIES', desc: '点滴攒成一本我们的书', g: 1 },
-    { id: 'universe', name: '照片宇宙', icon: '◎', en: 'UNIVERSE', desc: '围着你转的每颗星', g: 1 },
+    { id: 'universe', name: '照片墙', icon: '▤', en: 'PHOTO WALL', desc: '一张一张，都是我们', g: 1 },
     { id: 'letters', name: '悄悄话', icon: '✉', en: 'LETTERS', desc: '想对你说，没说出口', g: 1 },
     { id: 'checklist', name: '恋爱清单', icon: '☑', en: 'BUCKET LIST', desc: '做过和还没做的事', g: 2 },
     { id: 'wishlist', name: '心愿单', icon: '♡', en: 'WISHLIST', desc: '想给你的，想去的', g: 2 },
@@ -934,30 +934,30 @@
     });
   }
 
-  /* ---------------- 05 照片宇宙 ---------------- */
-  let universeStarted = false, universeDirty = false;
+  /* ---------------- 05 照片墙（弧形长廊） ---------------- */
+  let wallStarted = false, wallDirty = false;
 
-  function universeCountText() {
+  function wallCountText() {
     const n = (C.photos || []).length;
-    if (!n) return '还没有照片 · 点「＋ 添加照片」把它们送上轨道';
-    return `${n} 张照片 · 拖一下可以转，点照片看大图`;
+    if (!n) return '还没有照片 · 点「＋ 添加照片」挂上墙';
+    return `${n} 张照片 · 拖着看，点一张放大`;
   }
-  function startUniverse() {
-    if (!window.LoveUniverse) return false;
-    const canvas = $('universeCanvas');
+  function startWall() {
+    if (!window.PhotoWall) return false;
+    const canvas = $('wallCanvas');
     if (!canvas) return false;
     // 视图刚切过来时可能还没完成布局，宽度为 0 就先返回 false 让调用方重试
-    if (!canvas.getBoundingClientRect().width) { universeDirty = true; return false; }
-    window.LoveUniverse(canvas, C.photos || [], C.herName || '她', openLightbox);
-    universeStarted = true; universeDirty = false;
+    if (!canvas.getBoundingClientRect().width) { wallDirty = true; return false; }
+    window.PhotoWall(canvas, C.photos || []);
+    wallStarted = true; wallDirty = false;
     return true;
   }
-  function renderUniverse() {
+  function renderWall() {
     $('finalMessage').textContent = C.finalMessage || '';
-    const c = $('universeCount'); if (c) c.textContent = universeCountText();
-    if (!universeStarted || universeDirty) {
+    const c = $('universeCount'); if (c) c.textContent = wallCountText();
+    if (!wallStarted || wallDirty) {
       // 先当场启动（能立即出画面），实在不行再排到下一帧
-      if (!startUniverse()) requestAnimationFrame(startUniverse);
+      if (!startWall()) requestAnimationFrame(startWall);
     }
   }
   function bindUniverseUpload() {
@@ -970,8 +970,8 @@
         C.photos = C.photos || [];
         urls.filter(Boolean).forEach(url => C.photos.push({ file: url, caption: '', date: todayStr() }));
         saveConfig(); inp.value = '';
-        const cc = $('universeCount'); if (cc) cc.textContent = universeCountText();
-        universeDirty = true; startUniverse();
+        const cc = $('universeCount'); if (cc) cc.textContent = wallCountText();
+        wallDirty = true; startWall();
         const n = urls.filter(Boolean).length;
         toast(cloudOn() ? `已添加 ${n} 张照片，已同步到云端` : `已添加 ${n} 张照片（仅本机可见）`);
       });
@@ -1222,7 +1222,7 @@
     $('quizCard').innerHTML = `<div class="result-card">
       <div class="big">${perfect ? '✦' : '◇'}</div>
       <p>${perfect ? esc((C.quiz && C.quiz.allCorrect) || '全对了') : `答对了 ${correct}/${qs.length} 题，但你知道我最喜欢你。`}</p>
-      ${perfect ? '<p style="font-size:.85rem;color:var(--muted);margin-top:14px">去「照片宇宙」看看 ✨</p>' : ''}
+      ${perfect ? '<p style="font-size:.85rem;color:var(--muted);margin-top:14px">去「照片墙」看看 ✨</p>' : ''}
     </div>`;
     if (perfect) confetti();
   }
@@ -1628,7 +1628,7 @@
 
   function afterEdit() {
     start = new Date(C.startDate).getTime(); if (isNaN(start)) start = 0;
-    if (currentView === 'universe') { universeDirty = true; }
+    if (currentView === 'universe') { wallDirty = true; }
     refreshAll();
     renderView(currentView);
     if (currentView === 'admin') renderAdmin();
@@ -1937,14 +1937,14 @@
     renderHubLeft();
     startUniverseDirty();
   }
-  function startUniverseDirty() { if (currentView === 'universe') universeDirty = true; }
+  function startUniverseDirty() { if (currentView === 'universe') wallDirty = true; }
 
   /* ---------------- RENDER 映射 ---------------- */
   const RENDER = {
     home: renderHome,
     calendar: renderCalendar,
     memories: renderMemories,
-    universe: renderUniverse,
+    universe: renderWall,
     letters: renderLetters,
     checklist: renderChecklist,
     wishlist: renderWishlist,

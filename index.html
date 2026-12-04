@@ -8,8 +8,8 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>给小檀宝宝的宇宙</title>
-  <link rel="stylesheet" href="css/style.css?v=20261205b">
-  <link rel="stylesheet" href="css/extra.css?v=20261205b">
+  <link rel="stylesheet" href="css/style.css?v=20261205c">
+  <link rel="stylesheet" href="css/extra.css?v=20261205c">
 </head>
 <body>
   <canvas id="starfield"></canvas>
@@ -158,15 +158,17 @@
         </div>
       </section>
 
-      <!-- 04 照片宇宙 -->
-      <section class="view view-universe" id="view-universe">
-        <p class="section-tag">PHOTO UNIVERSE · 照片宇宙</p>
-        <h2>你是我的宇宙中心</h2>
-        <div class="universe-bar">
+      <!-- 04 照片墙（弧形长廊，可拖拽 / 点击放大） -->
+      <section class="view view-wall" id="view-universe">
+        <p class="section-tag">PHOTO WALL · 照片墙</p>
+        <h2>一张一张，都是我们</h2>
+        <div class="wall-bar">
           <label class="mini-add upload-inline">＋ 添加照片<input type="file" accept="image/*" multiple id="universeUpload"></label>
-          <span class="universe-count" id="universeCount"></span>
+          <span class="wall-count" id="universeCount"></span>
         </div>
-        <canvas id="universeCanvas"></canvas>
+        <div class="wall-stage" id="wallStage">
+          <canvas id="wallCanvas" tabindex="0" aria-label="我们的照片墙，可拖拽或按左右方向键浏览"></canvas>
+        </div>
         <p class="final-message" id="finalMessage"></p>
       </section>
 
@@ -228,7 +230,7 @@
       <section class="view" id="view-memory">
         <p class="section-tag">MEMORY · 记忆翻牌</p>
         <h2>把我们的照片翻成一对</h2>
-        <p class="subtitle">用照片宇宙里的照片来玩</p>
+        <p class="subtitle">用照片墙上的照片来玩</p>
         <div class="memory-bar">
           <span id="memoryStat">步数 0</span>
           <button class="mini-add" id="memoryRestart">↻ 重新开始</button>
@@ -314,11 +316,11 @@
   <div class="confetti" id="confetti"></div>
   <div class="toast" id="toast"></div>
 
-  <script src="cloud-config.js?v=20261205b"></script>
-  <script src="data.js?v=20261205b"></script>
-  <script src="js/placeholder.js?v=20261205b"></script>
-  <script src="js/starfield.js?v=20261205b"></script>
-  <script src="js/universe.js?v=20261205b"></script>
-  <script src="js/main.js?v=20261205b"></script>
+  <script src="cloud-config.js?v=20261205c"></script>
+  <script src="data.js?v=20261205c"></script>
+  <script src="js/placeholder.js?v=20261205c"></script>
+  <script src="js/starfield.js?v=20261205c"></script>
+  <script src="js/gallery.js?v=20261205c"></script>
+  <script src="js/main.js?v=20261205c"></script>
 </body>
 </html>

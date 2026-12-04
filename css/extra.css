@@ -122,9 +122,6 @@
 .cal-ev-photos { display: flex; gap: 6px; margin-top: 10px; }
 .cal-ev-photos img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
 
-/* ---------- 照片宇宙 ---------- */
-.universe-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; margin-bottom: 16px; }
-.universe-count { font-size: .78rem; color: var(--silver-500); letter-spacing: .1em; }
 
 /* ---------- 心情日记 ---------- */
 .mood-picker { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 26px; }
@@ -874,12 +871,6 @@
   border-color: rgba(124,104,74,.22);
 }
 
-/* 照片宇宙画布：纸面底 */
-#universeCanvas {
-  background: radial-gradient(circle at 50% 48%, #fffdf8 0%, #f7f3ea 62%, #ede7db 100%);
-  box-shadow: inset 0 1px 0 #ffffff, 0 14px 34px -20px rgba(96,80,56,.5);
-  border-color: rgba(124,104,74,.18);
-}
 .lightbox { background: rgba(247,244,237,.97); }
 
 /* 日历 / 心情 / 时间轴等小元素：暖色细线 */
@@ -908,3 +899,38 @@
 .cloud-badge.busy { color: #3f6a8a; border-color: rgba(63,106,138,.42); background: rgba(63,106,138,.08); }
 .cloud-badge.ok { color: #3f7a57; border-color: rgba(63,122,87,.42); background: rgba(63,122,87,.09); }
 .cloud-badge.bad { color: #a2543f; border-color: rgba(162,84,63,.42); background: rgba(162,84,63,.08); }
+/* ============================================================
+   照片墙：弧形图像长廊（Circular Gallery）
+   ============================================================ */
+.wall-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
+.wall-count { font-size: .78rem; color: var(--silver-500); letter-spacing: .1em; }
+.wall-stage {
+  position: relative; width: 100%; max-width: 1260px;
+  height: min(62vh, 560px);
+  border-radius: 18px;
+  border: 1px solid rgba(124,104,74,.16);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255,255,255,.85), rgba(249,246,238,.5) 62%, rgba(240,235,224,.35) 100%);
+  box-shadow: inset 0 1px 0 #ffffff, 0 14px 34px -22px rgba(96,80,56,.5);
+  overflow: hidden;
+}
+#wallCanvas {
+  display: block; width: 100%; height: 100%;
+  cursor: grab; touch-action: pan-y; outline: none; border-radius: 18px;
+}
+#wallCanvas:focus-visible { outline: 2px solid rgba(161,125,62,.55); outline-offset: -2px; }
+.wall-stage::before,
+.wall-stage::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 7%; pointer-events: none; z-index: 1;
+}
+.wall-stage::before { left: 0; background: linear-gradient(90deg, rgba(247,244,237,.95), rgba(247,244,237,0)); }
+.wall-stage::after { right: 0; background: linear-gradient(270deg, rgba(247,244,237,.95), rgba(247,244,237,0)); }
+
+@media (max-height: 820px) {
+  .wall-stage { height: min(56vh, 460px); }
+}
+@media (max-width: 700px) {
+  .wall-stage { height: min(52vh, 380px); border-radius: 14px; }
+  #wallCanvas { border-radius: 14px; }
+  .wall-count { font-size: .72rem; }
+}

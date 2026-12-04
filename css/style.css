@@ -225,7 +225,6 @@ body::after {
 .result-card p { font-size: 1.1rem; color: var(--silver-100); }
 
 /* 宇宙 */
-#universeCanvas { width: 100%; max-width: 1100px; height: min(68vh, 640px); border-radius: 26px; border: 1px solid var(--border); cursor: grab; background: radial-gradient(circle at 50% 48%, #ffffff 0%, #f2f5f9 62%, #e9eef5 100%); box-shadow: 0 18px 46px rgba(30,42,62,.10), inset 0 1px 0 rgba(255,255,255,.9); touch-action: pan-y; }
 .final-message { margin-top: 22px; font-size: clamp(.95rem, 1.8vw, 1.25rem); font-weight: 300; color: var(--silver-400); letter-spacing: .12em; max-width: 720px; }
 
 /* 灯箱与撒花 */
@@ -339,7 +338,6 @@ body::after {
 .mpe-upload { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 12px; border: 1px dashed rgba(32,44,62,.4); color: var(--silver-300); font-size: .82rem; cursor: pointer; transition: .25s; }
 .mpe-upload:hover { border-color: var(--silver-200); color: #1b2330; }
 .mpe-upload input { display: none; }
-.universe-upload { margin-bottom: 18px; }
 .photo-card-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
 .photo-card { border: 1px solid var(--border); border-radius: 14px; padding: 10px; background: rgba(28,38,54,.15); }
 .photo-card-img { position: relative; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: visible; }
@@ -380,7 +378,6 @@ body::after {
   .quiz-card { padding: 24px; }
   .quiz-q { font-size: 1.15rem; }
   .option { padding: 13px 16px; font-size: .92rem; }
-  #universeCanvas { height: min(58vh, 420px); }
   .anniv-list { grid-template-columns: 1fr; gap: 14px; }
   .anniv-card { padding: 20px; gap: 14px; }
   .anniv-emoji { font-size: 1.8rem; width: 44px; }
