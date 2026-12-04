@@ -454,7 +454,10 @@
     return list[Math.floor(Math.random() * list.length)];
   }
 
-  const MILESTONES = [100, 200, 300, 365, 400, 500, 520, 666, 730, 888, 999, 1000, 1095, 1314, 1500, 2000, 3000];
+  // 里程碑：只算整百天（100 / 200 / 300 …），不再混进 365、520、1314 这些
+  const MILESTONE_STEP = 100;      // 每 100 天一个
+  const MILESTONE_MAX = 3000;      // 算到 3000 天为止
+  const MILESTONE_GRACE = 30;      // 刚过去的整百天，30 天内还留在列表里
 
   function upcomingAnniversary() {
     const now = startOfDay(new Date());
@@ -555,12 +558,19 @@
     });
 
     if (start) {
-      const ms = MILESTONES.map(n => {
+      // 最多两张：刚过去的那一个整百天 + 下一个整百天
+      let prev = null, next = null;
+      for (let n = MILESTONE_STEP; n <= MILESTONE_MAX; n += MILESTONE_STEP) {
         const d = new Date(start + n * DAY); d.setHours(0, 0, 0, 0);
-        return { kind: 'milestone', days: Math.round((d - now) / DAY), emoji: '✦',
-          title: `在一起 ${n} 天`, desc: '自动计算的里程碑', dateText: fmtDate(d) };
-      }).filter(x => x.days >= -45).sort((a, b) => a.days - b.days).slice(0, 5);
-      ms.forEach(x => items.push(x));
+        const item = {
+          kind: 'milestone', days: Math.round((d - now) / DAY), emoji: '✦',
+          title: `在一起 ${n} 天`, desc: '', dateText: fmtDate(d)
+        };
+        if (item.days > 0) { next = item; break; }
+        prev = item;
+      }
+      if (prev && prev.days >= -MILESTONE_GRACE) items.push(prev);
+      if (next) items.push(next);
     }
 
     const up = items.filter(x => x.days >= 0).sort((a, b) => a.days - b.days);
