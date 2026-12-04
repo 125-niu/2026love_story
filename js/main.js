@@ -867,19 +867,27 @@
   let universeStarted = false, universeDirty = false;
 
   function universeCountText() {
-    return `${(C.photos || []).length} 张照片 · 点星星看大图`;
+    const n = (C.photos || []).length;
+    if (!n) return '还没有照片 · 点「＋ 添加照片」把它们送上轨道';
+    return `${n} 张照片 · 拖一下可以转，点照片看大图`;
   }
   function startUniverse() {
-    if (!window.LoveUniverse) return;
+    if (!window.LoveUniverse) return false;
     const canvas = $('universeCanvas');
-    if (!canvas || !canvas.getBoundingClientRect().width) { universeDirty = true; return; }
+    if (!canvas) return false;
+    // 视图刚切过来时可能还没完成布局，宽度为 0 就先返回 false 让调用方重试
+    if (!canvas.getBoundingClientRect().width) { universeDirty = true; return false; }
     window.LoveUniverse(canvas, C.photos || [], C.herName || '她', openLightbox);
     universeStarted = true; universeDirty = false;
+    return true;
   }
   function renderUniverse() {
     $('finalMessage').textContent = C.finalMessage || '';
     const c = $('universeCount'); if (c) c.textContent = universeCountText();
-    if (!universeStarted || universeDirty) requestAnimationFrame(startUniverse);
+    if (!universeStarted || universeDirty) {
+      // 先当场启动（能立即出画面），实在不行再排到下一帧
+      if (!startUniverse()) requestAnimationFrame(startUniverse);
+    }
   }
   function bindUniverseUpload() {
     const inp = $('universeUpload'); if (!inp) return;
