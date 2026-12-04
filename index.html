@@ -8,8 +8,8 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>给小檀宝宝的宇宙</title>
-  <link rel="stylesheet" href="css/style.css?v=20261204l">
-  <link rel="stylesheet" href="css/extra.css?v=20261204l">
+  <link rel="stylesheet" href="css/style.css?v=20261205a">
+  <link rel="stylesheet" href="css/extra.css?v=20261205a">
 </head>
 <body>
   <canvas id="starfield"></canvas>
@@ -54,11 +54,20 @@
 
   <!-- ============ 总览 ============ -->
   <div id="hub" class="hub">
-    <div class="hub-head">
-      <p class="hero-eyebrow">OUR UNIVERSE</p>
-      <h2 id="hubTitle">我们的宇宙</h2>
+    <div class="hub-stage">
+      <!-- 左半：中英短句排版 -->
+      <aside class="hub-left">
+        <p class="hl-eyebrow"><i aria-hidden="true"></i>A UNIVERSE FOR YOU</p>
+        <h2 id="hubTitle">我们的宇宙</h2>
+        <span class="hl-foil" aria-hidden="true"></span>
+        <div class="hl-notes" id="hubNotes"></div>
+        <p class="hl-meta" id="hubMeta"></p>
+      </aside>
+      <!-- 右半：功能卡片 -->
+      <div class="hub-right">
+        <div class="hub-body" id="hubBody"></div>
+      </div>
     </div>
-    <div class="hub-body" id="hubBody"></div>
     <div class="hub-foot">
       <button class="hub-admin-bar" data-view="admin">⚙ 管理设置</button>
       <button class="hub-back" id="hubBackBtn">← 返回封面</button>
@@ -305,11 +314,11 @@
   <div class="confetti" id="confetti"></div>
   <div class="toast" id="toast"></div>
 
-  <script src="cloud-config.js?v=20261204l"></script>
-  <script src="data.js?v=20261204l"></script>
-  <script src="js/placeholder.js?v=20261204l"></script>
-  <script src="js/starfield.js?v=20261204l"></script>
-  <script src="js/universe.js?v=20261204l"></script>
-  <script src="js/main.js?v=20261204l"></script>
+  <script src="cloud-config.js?v=20261205a"></script>
+  <script src="data.js?v=20261205a"></script>
+  <script src="js/placeholder.js?v=20261205a"></script>
+  <script src="js/starfield.js?v=20261205a"></script>
+  <script src="js/universe.js?v=20261205a"></script>
+  <script src="js/main.js?v=20261205a"></script>
 </body>
 </html>

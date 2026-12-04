@@ -281,19 +281,19 @@
   /* ---------------- 视图清单 ---------------- */
   const GROUPS = ['我们的时间', '我们的记忆', '一起做的事', '一起玩'];
   const VIEWS = [
-    { id: 'home', name: '我们的日子', icon: '◷', en: 'OUR DAYS', desc: '从在一起那天起的每一秒', g: 0 },
-    { id: 'calendar', name: '恋爱日历', icon: '▤', en: 'CALENDAR', desc: '日历 · 纪念日 · 心情，都在这一页', g: 0 },
-    { id: 'memories', name: '恋爱记忆', icon: '❧', en: 'MEMORIES', desc: '点滴攒成一本属于我们的书', g: 1 },
-    { id: 'universe', name: '照片宇宙', icon: '◎', en: 'UNIVERSE', desc: '围着你转的每颗星都是照片', g: 1 },
-    { id: 'letters', name: '悄悄话', icon: '✉', en: 'LETTERS', desc: '想对你说，但没说出口的话', g: 1 },
-    { id: 'checklist', name: '恋爱清单', icon: '☑', en: 'BUCKET LIST', desc: '做过的事，和还没做的事', g: 2 },
-    { id: 'wishlist', name: '心愿单', icon: '♡', en: 'WISHLIST', desc: '想给你的，想一起去的', g: 2 },
-    { id: 'songs', name: '我们的歌', icon: '♪', en: 'SONGS', desc: '每一首，都是一段回忆', g: 2 },
-    { id: 'movies', name: '一起看的电影', icon: '▷', en: 'MOVIES', desc: '光暗下来的那两个小时', g: 2 },
-    { id: 'quiz', name: '我们的问答', icon: '✦', en: 'QUIZ', desc: '答对全部，有惊喜等着你', g: 3 },
-    { id: 'memory', name: '记忆翻牌', icon: '▣', en: 'MEMORY', desc: '把我们的照片翻成一对一对', g: 3 },
-    { id: 'wheel', name: '命运转盘', icon: '✺', en: 'WHEEL', desc: '选不出来的时候，交给宇宙', g: 3 },
-    { id: 'luck', name: '恋爱签', icon: '☾', en: 'LUCK', desc: '每天一签，今天也顺顺利利', g: 3 }
+    { id: 'home', name: '我们的日子', icon: '◷', en: 'OUR DAYS', desc: '在一起之后的每一秒', g: 0 },
+    { id: 'calendar', name: '恋爱日历', icon: '▤', en: 'CALENDAR', desc: '日历·纪念日·心情', g: 0 },
+    { id: 'memories', name: '恋爱记忆', icon: '❧', en: 'MEMORIES', desc: '点滴攒成一本我们的书', g: 1 },
+    { id: 'universe', name: '照片宇宙', icon: '◎', en: 'UNIVERSE', desc: '围着你转的每颗星', g: 1 },
+    { id: 'letters', name: '悄悄话', icon: '✉', en: 'LETTERS', desc: '想对你说，没说出口', g: 1 },
+    { id: 'checklist', name: '恋爱清单', icon: '☑', en: 'BUCKET LIST', desc: '做过和还没做的事', g: 2 },
+    { id: 'wishlist', name: '心愿单', icon: '♡', en: 'WISHLIST', desc: '想给你的，想去的', g: 2 },
+    { id: 'songs', name: '我们的歌', icon: '♪', en: 'SONGS', desc: '每一首都是一段回忆', g: 2 },
+    { id: 'movies', name: '一起看的电影', icon: '▷', en: 'MOVIES', desc: '光暗下来的两小时', g: 2 },
+    { id: 'quiz', name: '我们的问答', icon: '✦', en: 'QUIZ', desc: '答对全部有惊喜', g: 3 },
+    { id: 'memory', name: '记忆翻牌', icon: '▣', en: 'MEMORY', desc: '把照片翻成一对对', g: 3 },
+    { id: 'wheel', name: '命运转盘', icon: '✺', en: 'WHEEL', desc: '选不出来就交给宇宙', g: 3 },
+    { id: 'luck', name: '恋爱签', icon: '☾', en: 'LUCK', desc: '每天一签，顺顺利利', g: 3 }
   ];
 
   /* ---------------- 答案门 ---------------- */
@@ -321,26 +321,87 @@
   })();
 
   /* ---------------- 导航（总览卡片 + 顶部标签） ---------------- */
+  // 总览左半的中英短句（想换就改 data.js 里的 hub.notes）
+  const HUB_NOTES = [
+    { cn: '有你的地方，就是宇宙的中心。', en: 'WHEREVER YOU ARE IS THE CENTRE OF IT ALL' },
+    { cn: '我们把日子一天天数着，也一天天留着。', en: 'WE COUNT THE DAYS — AND WE KEEP THEM' },
+    { cn: '慢慢挑，每个角落都为你留着一盏灯。', en: 'TAKE YOUR TIME · A LIGHT IS ON IN EVERY CORNER' }
+  ];
+
+  function hubNotes() {
+    const list = (C.hub && Array.isArray(C.hub.notes) ? C.hub.notes : [])
+      .filter(n => n && (n.cn || n.en));
+    return list.length ? list : HUB_NOTES;
+  }
+
+  function renderHubLeft() {
+    const box = $('hubNotes');
+    if (box) {
+      box.innerHTML = hubNotes().map(n => `<div class="hl-note">
+          ${n.cn ? `<p class="hl-cn">${esc(n.cn)}</p>` : ''}
+          ${n.en ? `<p class="hl-en">${esc(n.en)}</p>` : ''}
+        </div>`).join('');
+    }
+    const meta = $('hubMeta');
+    if (meta) {
+      const sd = new Date(C.startDate).getTime();
+      const d = isNaN(sd) ? 0 : Math.max(0, Math.floor((Date.now() - sd) / DAY));
+      meta.innerHTML = `相恋 <b>${d}</b> 天<span>·</span>${VIEWS.length} 个角落`;
+    }
+  }
+
+  // 卡片跟随鼠标：倾斜 + 箔光位置
+  let tiltCard = null;
+  function bindHubTilt() {
+    const box = $('hubBody');
+    if (!box || box.dataset.tilt === '1') return;
+    box.dataset.tilt = '1';
+    const reset = el => {
+      if (!el) return;
+      ['--mx', '--my', '--rx', '--ry'].forEach(p => el.style.removeProperty(p));
+    };
+    box.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const card = e.target.closest && e.target.closest('.hub-card');
+      if (tiltCard && tiltCard !== card) reset(tiltCard);
+      tiltCard = card || null;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+      card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+      card.style.setProperty('--rx', ((0.5 - py) * 6).toFixed(2) + 'deg');
+      card.style.setProperty('--ry', ((px - 0.5) * 8).toFixed(2) + 'deg');
+    });
+    box.addEventListener('pointerleave', () => { reset(tiltCard); tiltCard = null; });
+  }
+
   function buildNav() {
     $('tabs').innerHTML = VIEWS.map(v =>
       `<button class="tab" data-view="${v.id}">${v.icon} ${v.name}</button>`).join('');
-    let idx = 0;
+    let gIdx = 0, nIdx = 0;
     $('hubBody').innerHTML = GROUPS.map((g, gi) => {
       const items = VIEWS.filter(v => v.g === gi);
       if (!items.length) return '';
-      idx++;
+      gIdx++;
       return `<div class="hub-group">
-        <div class="hub-group-head"><span class="hub-gnum">${pad2(idx)}</span><h3>${g}</h3><i></i></div>
-        <div class="hub-cards">${items.map(v => `
-          <button class="hub-card" data-view="${v.id}">
-            <div class="hub-icon">${v.icon}</div>
-            <div class="hub-index">${v.en}</div>
-            <div class="hub-name">${v.name}</div>
-            <div class="hub-desc">${v.desc}</div>
-            <div class="hub-arrow">进入 →</div>
-          </button>`).join('')}</div>
+        <div class="hub-group-head"><span class="hub-gnum">${pad2(gIdx)}</span><h3>${g}</h3><i aria-hidden="true"></i></div>
+        <div class="hub-cards">${items.map(v => {
+        nIdx++;
+        return `<button class="hub-card" data-view="${v.id}">
+            <span class="hc-top"><span class="hc-icon">${v.icon}</span><span class="hc-no">${pad2(nIdx)}</span></span>
+            <span class="hc-name">${v.name}</span>
+            <span class="hc-en">${v.en}</span>
+            <span class="hc-desc">${v.desc}</span>
+            <span class="hc-go" aria-hidden="true">→</span>
+          </button>`;
+      }).join('')}</div>
       </div>`;
     }).join('');
+    renderHubLeft();
+    bindHubTilt();
     document.querySelectorAll('[data-view]').forEach(el => {
       el.onclick = () => showView(el.dataset.view);
     });
@@ -1863,6 +1924,7 @@
     const v = VIEWS.find(x => x.id === currentView);
     $('appBrand').textContent = `${C.herName || ''}${v ? ' · ' + v.name : ''}`;
     $('hubTitle').textContent = `给${C.herName || ''}的宇宙`;
+    renderHubLeft();
     startUniverseDirty();
   }
   function startUniverseDirty() { if (currentView === 'universe') universeDirty = true; }

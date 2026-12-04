@@ -33,6 +33,15 @@ window.CONFIG = {
     enterText: "进入我们的故事"
   },
 
+  // ── 总览左半的中英短句（一行中文，一行英文；想换就改这里）──
+  hub: {
+    notes: [
+      { cn: "有你的地方，就是宇宙的中心。", en: "WHEREVER YOU ARE IS THE CENTRE OF IT ALL" },
+      { cn: "我们把日子一天天数着，也一天天留着。", en: "WE COUNT THE DAYS — AND WE KEEP THEM" },
+      { cn: "慢慢挑，每个角落都为你留着一盏灯。", en: "TAKE YOUR TIME · A LIGHT IS ON IN EVERY CORNER" }
+    ]
+  },
+
   // 首页情话
   homeNote: "这是我们共同走过的每一天",
 
