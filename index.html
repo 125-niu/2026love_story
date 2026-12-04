@@ -7,9 +7,9 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>给 {name} 的宇宙</title>
-  <link rel="stylesheet" href="css/style.css?v=20261204k">
-  <link rel="stylesheet" href="css/extra.css?v=20261204k">
+  <title>给小檀宝宝的宇宙</title>
+  <link rel="stylesheet" href="css/style.css?v=20261204l">
+  <link rel="stylesheet" href="css/extra.css?v=20261204l">
 </head>
 <body>
   <canvas id="starfield"></canvas>
@@ -20,7 +20,6 @@
       <div class="gate-icon">✦</div>
       <p class="gate-eyebrow">A LITTLE SECRET</p>
       <h2 id="gateQuestion">只有我们知道的答案</h2>
-      <p class="gate-sub">答对了，才让你进来</p>
       <input id="gateInput" type="text" autocomplete="off" placeholder="在这里输入…">
       <button class="btn gate-btn" id="gateBtn">进去</button>
       <p class="gate-err" id="gateErr"></p>
@@ -50,7 +49,6 @@
       <p class="pick-hint">选一个，我换成你的视角来讲我们的故事</p>
     </div>
 
-    <p class="hero-hint" id="heroHint">点一下，走进只属于我们的地方</p>
     <p class="hero-switch" id="coverSwitchRow">现在是 <b id="coverRoleName">刘玉衡</b> 在看 · <button id="switchRole">切换身份</button></p>
   </div>
 
@@ -59,11 +57,10 @@
     <div class="hub-head">
       <p class="hero-eyebrow">OUR UNIVERSE</p>
       <h2 id="hubTitle">我们的宇宙</h2>
-      <p class="subtitle">选择一个角落，走进我们的故事</p>
     </div>
     <div class="hub-body" id="hubBody"></div>
     <div class="hub-foot">
-      <button class="hub-admin-bar" data-view="admin">⚙ 管理设置 · 修改这个网站的所有内容 →</button>
+      <button class="hub-admin-bar" data-view="admin">⚙ 管理设置</button>
       <button class="hub-back" id="hubBackBtn">← 返回封面</button>
     </div>
   </div>
@@ -136,7 +133,6 @@
       <section class="view" id="view-memories">
         <p class="section-tag">MEMORIES · 恋爱记忆</p>
         <h2>一天一天，成了一本书</h2>
-        <p class="subtitle" id="memSubtitle">每一个日期后面，都是我们彼此的记忆</p>
 
         <div class="seg" id="memSeg">
           <button class="seg-btn active" data-seg="diary">点滴 · <span id="memCount">0</span> 篇</button>
@@ -197,7 +193,6 @@
       <section class="view" id="view-songs">
         <p class="section-tag">SONGS · 我们的歌</p>
         <h2>每一首，都是一段回忆</h2>
-        <p class="subtitle">点开就是那一天的声音</p>
         <div class="view-toolbar"><button class="mini-add" data-new="songs">＋ 加一首歌</button></div>
         <div class="song-list" id="songList"></div>
       </section>
@@ -224,7 +219,7 @@
       <section class="view" id="view-memory">
         <p class="section-tag">MEMORY · 记忆翻牌</p>
         <h2>把我们的照片翻成一对</h2>
-        <p class="subtitle">用照片宇宙里的照片来玩，没有照片就先玩符号版</p>
+        <p class="subtitle">用照片宇宙里的照片来玩</p>
         <div class="memory-bar">
           <span id="memoryStat">步数 0</span>
           <button class="mini-add" id="memoryRestart">↻ 重新开始</button>
@@ -236,7 +231,6 @@
       <section class="view" id="view-wheel">
         <p class="section-tag">WHEEL · 命运转盘</p>
         <h2>今天听宇宙的</h2>
-        <p class="subtitle">选不出来的时候，就转一下</p>
         <div class="wheel-stage">
           <div class="wheel-pointer"></div>
           <div class="wheel" id="wheelDisc"></div>
@@ -250,14 +244,13 @@
       <section class="view" id="view-luck">
         <p class="section-tag">LUCK · 恋爱签</p>
         <h2>今天也顺顺利利</h2>
-        <p class="subtitle">各自抽一签，明天再来</p>
         <div class="luck-pair">
           <div class="luck-col" id="luckColMe">
             <div class="luck-who" id="luckWhoMe">我的签</div>
             <div class="luck-stick" id="luckStickMe">
               <div class="luck-inner">
                 <div class="luck-level" id="luckLevelMe">—</div>
-                <div class="luck-text" id="luckTextMe">摇一摇，抽今天的签</div>
+                <div class="luck-text" id="luckTextMe">还没有抽</div>
               </div>
             </div>
             <button class="mini-add" id="luckDrawMe">抽 签</button>
@@ -267,7 +260,7 @@
             <div class="luck-stick" id="luckStickHer">
               <div class="luck-inner">
                 <div class="luck-level" id="luckLevelHer">—</div>
-                <div class="luck-text" id="luckTextHer">摇一摇，抽今天的签</div>
+                <div class="luck-text" id="luckTextHer">还没有抽</div>
               </div>
             </div>
             <button class="mini-add" id="luckDrawHer">抽 签</button>
@@ -279,14 +272,13 @@
       <section class="view admin-view" id="view-admin">
         <p class="section-tag">SETTINGS · 管理设置</p>
         <h2>管理我们的网站</h2>
-        <p class="subtitle">所有内容都能在这里改，改完点保存</p>
         <div class="admin-panel" id="adminPanel"></div>
         <div class="admin-actions">
           <button class="btn admin-save" id="adminSave">保存更改</button>
           <button class="btn admin-export" id="adminExport">导出 data.js</button>
           <button class="btn admin-reset" id="adminReset">恢复默认</button>
         </div>
-        <p class="admin-tip" id="adminTip">点「保存更改」后：开了云同步（最上面那块）就会立刻同步到手机、电脑；没开口令的话内容只存在这台设备。照片上传会自动存到云端，哪台设备打开都能看到。</p>
+        <p class="admin-tip" id="adminTip">开了云同步就自动同步到所有设备；没开的话只存在这台设备。</p>
       </section>
     </main>
   </div>
@@ -313,11 +305,11 @@
   <div class="confetti" id="confetti"></div>
   <div class="toast" id="toast"></div>
 
-  <script src="cloud-config.js?v=20261204k"></script>
-  <script src="data.js?v=20261204k"></script>
-  <script src="js/placeholder.js?v=20261204k"></script>
-  <script src="js/starfield.js?v=20261204k"></script>
-  <script src="js/universe.js?v=20261204k"></script>
-  <script src="js/main.js?v=20261204k"></script>
+  <script src="cloud-config.js?v=20261204l"></script>
+  <script src="data.js?v=20261204l"></script>
+  <script src="js/placeholder.js?v=20261204l"></script>
+  <script src="js/starfield.js?v=20261204l"></script>
+  <script src="js/universe.js?v=20261204l"></script>
+  <script src="js/main.js?v=20261204l"></script>
 </body>
 </html>

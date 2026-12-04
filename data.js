@@ -40,8 +40,8 @@ window.CONFIG = {
   // repeat: "yearly" 每年重复 | "once" 仅一次
   anniversaries: [
     { date: "2026-05-06", title: "我们在一起的日子", emoji: "💞", repeat: "yearly", desc: "故事开始的那天" },
-    { date: "2026-06-01", title: "第一次约会", emoji: "☕", repeat: "yearly", desc: "改成你们第一次约会的日子" },
-    { date: "2026-08-15", title: "第一次一起旅行", emoji: "🧳", repeat: "once", desc: "改成你们第一次旅行的日子" },
+    { date: "2026-06-01", title: "第一次约会", emoji: "☕", repeat: "yearly", desc: "" },
+    { date: "2026-08-15", title: "第一次一起旅行", emoji: "🧳", repeat: "once", desc: "" },
     { date: "2027-05-06", title: "一周年", emoji: "🎂", repeat: "once", desc: "第一个周年纪念" }
   ],
 
@@ -63,13 +63,6 @@ window.CONFIG = {
       author: "我",
       title: "故事的开始",
       text: "今天，我们在一起了。想把这些小小的瞬间都记下来，以后一天一天翻给你看。",
-      photos: []
-    },
-    {
-      date: "2026-05-20",
-      author: "我",
-      title: "第一个周末",
-      text: "改成那天发生的事——说了什么、吃了什么、你笑起来的样子。",
       photos: []
     }
   ],
@@ -108,14 +101,14 @@ window.CONFIG = {
 
   // ── 我们的歌 ──
   songs: [
-    { title: "You Are My Sunshine", artist: "Jimmie Davis", why: "第一次听你说喜欢的歌，改成你们的那首", url: "" },
+    { title: "You Are My Sunshine", artist: "Jimmie Davis", why: "你说过很喜欢的一首歌", url: "" },
     { title: "Perfect", artist: "Ed Sheeran", why: "想和你跳一支舞的那首", url: "" }
   ],
 
   // ── 一起看的电影 ──
   // status: 想看 / 在看 / 已看
   movies: [
-    { title: "你的名字", status: "已看", rating: 5, note: "第一次一起看的电影，改成你们的" },
+    { title: "你的名字", status: "已看", rating: 5, note: "第一次一起看的电影" },
     { title: "花束般的恋爱", status: "想看", rating: 0, note: "" }
   ],
 

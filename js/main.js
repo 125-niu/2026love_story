@@ -1908,13 +1908,11 @@
     fillWho();
     $('coverPick').classList.remove('is-hidden');
     $('enterBtn').classList.add('is-hidden');
-    $('heroHint').classList.add('is-hidden');
     $('coverSwitchRow').classList.add('is-hidden');
   }
   function showEnter() {
     $('coverPick').classList.add('is-hidden');
     $('enterBtn').classList.remove('is-hidden');
-    $('heroHint').classList.remove('is-hidden');
     $('coverSwitchRow').classList.remove('is-hidden');
   }
 
