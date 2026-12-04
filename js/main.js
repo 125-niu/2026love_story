@@ -98,6 +98,140 @@
       storageFull = true;
       toast('这台设备存不下了：照片太多。先点「导出 data.js」把内容带走，再用「添加照片.cmd」把照片放进网站');
     }
+    cloudPush();
+  }
+
+  /* ---------------- 云同步（Cloudflare Pages Functions） ---------------- */
+  const CLOUD_API = String((window.CLOUD_CONFIG && window.CLOUD_CONFIG.api) || '').replace(/\/$/, '');
+  const CLOUD = {
+    key: 'love_cloud_token',
+    token: '',
+    status: 'off',      // off | idle | syncing | ok | auth | error
+    lastAt: 0,
+    lastError: '',
+    busy: 0
+  };
+  try { CLOUD.token = localStorage.getItem(CLOUD.key) || ''; } catch (e) { }
+
+  function cloudOn() { return !!CLOUD.token && !!CLOUD_API; }
+  function cloudSetToken(t) {
+    CLOUD.token = String(t || '').trim();
+    try {
+      if (CLOUD.token) localStorage.setItem(CLOUD.key, CLOUD.token);
+      else localStorage.removeItem(CLOUD.key);
+    } catch (e) { }
+    CLOUD.status = CLOUD.token ? 'idle' : 'off';
+    CLOUD.lastError = '';
+  }
+  function cloudWhen(ts) {
+    if (!ts) return '还没同步过';
+    const d = new Date(ts);
+    const p = n => String(n).padStart(2, '0');
+    return `上次同步 ${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function cloudTone() {
+    if (!cloudOn()) return { cls: 'off', txt: '未开启 · 只存本机' };
+    if (CLOUD.status === 'auth') return { cls: 'bad', txt: '口令不对' };
+    if (CLOUD.status === 'error') return { cls: 'bad', txt: '同步失败' };
+    if (CLOUD.busy) return { cls: 'busy', txt: '同步中…' };
+    if (CLOUD.status === 'ok') return { cls: 'ok', txt: '已连接' };
+    return { cls: 'idle', txt: '等待第一次同步' };
+  }
+  function cloudBadge() {
+    const t = cloudTone();
+    const el = $('cloudBadge');
+    if (el) { el.className = 'cloud-badge ' + t.cls; el.textContent = t.txt; }
+    const st = $('cloudStat');
+    if (st) {
+      st.textContent = cloudOn()
+        ? `${cloudWhen(CLOUD.lastAt)}${CLOUD.lastError ? ' · ' + CLOUD.lastError : ''}`
+        : '现在内容只存在这台设备的浏览器里，换设备就看不到。';
+    }
+  }
+
+  async function cloudPull(silent) {
+    if (!cloudOn()) return false;
+    CLOUD.busy++;
+    cloudBadge();
+    try {
+      const r = await fetch(CLOUD_API + '/api/data?_=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const data = j && j.data;
+      const hasData = data && Object.keys(data).length > 0;
+      if (hasData) {
+        const next = normalize(deepMerge(clone(DEFAULT), data));
+        if (JSON.stringify(next) !== JSON.stringify(C)) {
+          C = next;
+          try { localStorage.setItem(STORE_KEY, JSON.stringify(C)); } catch (e) { }
+          start = new Date(C.startDate).getTime(); if (isNaN(start)) start = 0;
+          refreshAll();
+          renderView(currentView);
+          if (currentView === 'admin') renderAdmin();
+          if (!silent) toast('已拉取云端最新内容');
+        }
+      }
+      CLOUD.status = 'ok'; CLOUD.lastAt = Date.now(); CLOUD.lastError = '';
+      return true;
+    } catch (e) {
+      CLOUD.status = 'error';
+      CLOUD.lastError = String((e && e.message) || e);
+      return false;
+    } finally {
+      CLOUD.busy--;
+      cloudBadge();
+    }
+  }
+
+  let cloudPushTimer = 0;
+  function cloudPush() {
+    if (!cloudOn()) return;
+    clearTimeout(cloudPushTimer);
+    cloudPushTimer = setTimeout(() => cloudPushNow(true), 700);
+  }
+  async function cloudPushNow(silent) {
+    if (!cloudOn()) return false;
+    CLOUD.busy++;
+    cloudBadge();
+    try {
+      const r = await fetch(CLOUD_API + '/api/data', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: 'Bearer ' + CLOUD.token
+        },
+        body: JSON.stringify({ data: C, by: role || 'me' })
+      });
+      if (r.status === 401) {
+        CLOUD.status = 'auth'; CLOUD.lastError = '口令不对';
+        toast('同步口令不对，内容只存在本机');
+        return false;
+      }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      CLOUD.status = 'ok'; CLOUD.lastAt = Date.now(); CLOUD.lastError = '';
+      if (!silent) toast('已上传到云端');
+      return true;
+    } catch (e) {
+      CLOUD.status = 'error';
+      CLOUD.lastError = String((e && e.message) || e);
+      if (!silent) toast('上传失败：' + CLOUD.lastError);
+      return false;
+    } finally {
+      CLOUD.busy--;
+      cloudBadge();
+    }
+  }
+
+  // 切回页面 / 定时拉取，别人改了这边自动更新
+  function cloudWatch() {
+    if (!CLOUD_API) return;   // 没配后台就完全不启用同步
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && cloudOn()) cloudPull(true);
+    });
+    window.addEventListener('focus', () => { if (cloudOn()) cloudPull(true); });
+    setInterval(() => {
+      if (cloudOn() && !document.hidden && !CLOUD.busy) cloudPull(true);
+    }, 60000);
   }
 
   /* ---------------- 照片存在哪儿（本机 vs 网站） ---------------- */
@@ -753,13 +887,14 @@
       const files = [...inp.files].filter(f => f.type.startsWith('image/'));
       if (!files.length) return;
       toast('正在处理照片…');
-      Promise.all(files.map(fileToDataUrl)).then(urls => {
+      Promise.all(files.map(fileToImage)).then(urls => {
         C.photos = C.photos || [];
         urls.filter(Boolean).forEach(url => C.photos.push({ file: url, caption: '', date: todayStr() }));
         saveConfig(); inp.value = '';
         const cc = $('universeCount'); if (cc) cc.textContent = universeCountText();
         universeDirty = true; startUniverse();
-        toast(`已添加 ${urls.filter(Boolean).length} 张照片（仅本机可见）`);
+        const n = urls.filter(Boolean).length;
+        toast(cloudOn() ? `已添加 ${n} 张照片，已同步到云端` : `已添加 ${n} 张照片（仅本机可见）`);
       });
     };
   }
@@ -1380,7 +1515,7 @@
         const field = inp.dataset.field;
         const multi = field === 'photos';
         toast('正在处理照片…');
-        Promise.all(files.map(fileToDataUrl)).then(urls => {
+        Promise.all(files.map(fileToImage)).then(urls => {
           const ok = urls.filter(Boolean);
           if (multi) draft[field] = (Array.isArray(draft[field]) ? draft[field] : []).concat(ok);
           else draft[field] = ok[0] || '';
@@ -1442,6 +1577,36 @@
       reader.onerror = () => resolve('');
       reader.readAsDataURL(file);
     });
+  }
+
+  // 存一张图：压缩成 jpg → 有云同步就传上去换成 URL，否则留在本机
+  async function fileToImage(file) {
+    const dataUrl = await fileToDataUrl(file);
+    if (!dataUrl || !cloudOn()) return dataUrl;
+    try {
+      const blob = await (await fetch(dataUrl)).blob();
+      const fd = new FormData();
+      const base = String(file.name || 'photo').replace(/\.[^.]+$/, '') || 'photo';
+      fd.append('file', blob, base + '.jpg');
+      const r = await fetch(CLOUD_API + '/api/upload', {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + CLOUD.token },
+        body: fd
+      });
+      if (r.status === 401) {
+        CLOUD.status = 'auth'; cloudBadge();
+        toast('同步口令不对，照片先存在本机');
+        return dataUrl;
+      }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const u = (j && j.url) || '';
+      // 接口可能返回相对路径（/api/photo/xxx），补上域名
+      return u ? (/^https?:\/\//i.test(u) ? u : CLOUD_API + u) : dataUrl;
+    } catch (e) {
+      toast('照片上传失败，先存在本机：' + String((e && e.message) || e));
+      return dataUrl;
+    }
   }
 
   /* ---------------- 委托：所有「＋添加 / ✎编辑」 ---------------- */
@@ -1556,6 +1721,20 @@
     const gateOn = !!(C.accessGate && C.accessGate.enabled);
 
     box.innerHTML = `
+      <div class="admin-group cloud-group">
+        <h3>云同步 <span class="cloud-badge off" id="cloudBadge">未开启 · 只存本机</span></h3>
+        <p class="admin-hint">开启后，任何设备改的内容、传的照片都会存到云端，其它设备打开就是最新的。口令错的人改不了。</p>
+        <div class="cloud-row">
+          <input type="password" id="cloudToken" placeholder="粘贴同步口令（LOVE_TOKEN）" value="${esc(cloudOn() ? CLOUD.token : '')}">
+          <button class="btn-s" id="cloudSave">${cloudOn() ? '更新口令' : '开启同步'}</button>
+          ${cloudOn() ? '<button class="btn-s ghost" id="cloudOff">关闭</button>' : ''}
+        </div>
+        <div class="cloud-stat" id="cloudStat"></div>
+        ${cloudOn() ? `<div class="cloud-row">
+          <button class="btn-s ghost" id="cloudPullBtn">↓ 立即拉取</button>
+          <button class="btn-s ghost" id="cloudPushBtn">↑ 立即上传</button>
+        </div>` : ''}
+      </div>
       <div class="admin-group">
         <h3>基本信息 &amp; 文案</h3>
         <div class="admin-grid">${scalarHtml}</div>
@@ -1581,6 +1760,33 @@
         </div>
         <p class="admin-hint" style="margin-top:14px">改了内容后，点下面的「保存更改」生效；想让所有人看到，还要把「导出 data.js」的文件替换到网站里再发布。</p>
       </div>`;
+
+    // 云同步
+    const ct = $('cloudToken');
+    if (ct) ct.onkeydown = e => { if (e.key === 'Enter') $('cloudSave').click(); };
+    $('cloudSave').onclick = async () => {
+      const v = ($('cloudToken') || {}).value || '';
+      if (!v.trim()) { toast('先填口令'); return; }
+      cloudSetToken(v);
+      toast('正在连接云端…');
+      const got = await cloudPull(true);
+      if (got) { toast('已连接云端，内容已拉取'); }
+      else if (CLOUD.status === 'ok') { await cloudPushNow(false); }
+      else { toast('连不上：' + (CLOUD.lastError || '检查口令或网络')); }
+      renderAdmin();
+    };
+    const off = $('cloudOff');
+    if (off) off.onclick = () => {
+      if (!confirm('关闭云同步？内容和照片会只保留在这台设备上，云端数据不会被删。')) return;
+      cloudSetToken('');
+      toast('已关闭云同步');
+      renderAdmin();
+    };
+    const cpb = $('cloudPullBtn');
+    if (cpb) cpb.onclick = () => cloudPull(false);
+    const csh = $('cloudPushBtn');
+    if (csh) csh.onclick = () => cloudPushNow(false);
+    cloudBadge();
 
     // 标量输入
     box.querySelectorAll('[data-scalar]').forEach(inp => {
@@ -1676,6 +1882,8 @@
   refreshAll();
   tick(); setInterval(tick, 1000);
   bindUniverseUpload();
+  cloudWatch();
+  if (cloudOn()) cloudPull(true);
 
   /* ---------------- 身份视角（谁在浏览） ---------------- */
   function fillWho() {
