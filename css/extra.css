@@ -904,6 +904,14 @@
    ============================================================ */
 .wall-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
 .wall-count { font-size: .78rem; color: var(--silver-500); letter-spacing: .1em; }
+.wall-sync {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,253,248,.7); border: 1px solid rgba(124,104,74,.22); color: var(--silver-300);
+  padding: 9px 18px; border-radius: 24px; cursor: pointer; font-size: .8rem;
+  font-family: inherit; letter-spacing: .05em; transition: .25s; white-space: nowrap;
+}
+.wall-sync:hover { color: #1b2330; border-color: rgba(161,125,62,.5); background: rgba(214,186,132,.14); }
+.wall-sync.on { color: #3f7a57; border-color: rgba(63,122,87,.42); background: rgba(63,122,87,.08); }
 .wall-stage {
   position: relative; width: 100%; max-width: 1260px;
   height: min(62vh, 560px);

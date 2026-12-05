@@ -940,7 +940,8 @@
   function wallCountText() {
     const n = (C.photos || []).length;
     if (!n) return '还没有照片 · 点「＋ 添加照片」挂上墙';
-    return `${n} 张照片 · 拖着看，点一张放大`;
+    const suffix = cloudOn() ? ' · 已开云同步' : '';
+    return `${n} 张照片 · 拖着看，点开可放大/删除${suffix}`;
   }
   function startWall() {
     if (!window.PhotoWall) return false;
@@ -948,13 +949,50 @@
     if (!canvas) return false;
     // 视图刚切过来时可能还没完成布局，宽度为 0 就先返回 false 让调用方重试
     if (!canvas.getBoundingClientRect().width) { wallDirty = true; return false; }
-    window.PhotoWall(canvas, C.photos || []);
+    window.PhotoWall(canvas, C.photos || [], {
+      onDelete: (idx, item) => {
+        if (!confirm('确定删掉这张照片吗？')) return;
+        const list = C.photos || [];
+        if (idx < 0 || idx >= list.length) return;
+        list.splice(idx, 1);            // 只删配置里的引用，云端文件保留（可能别的设备还在用）
+        saveConfig();                   // 存本机 + 自动推送云端
+        const cc = $('universeCount'); if (cc) cc.textContent = wallCountText();
+        wallDirty = true;
+        startWall();
+        toast(cloudOn() ? '已删除，并同步到所有设备' : '已删除（本机）');
+      }
+    });
     wallStarted = true; wallDirty = false;
     return true;
+  }
+  function updateWallSyncBtn() {
+    const b = $('wallSyncBtn'); if (!b) return;
+    if (cloudOn()) {
+      b.textContent = '☁ 已开启多设备同步';
+      b.classList.add('on');
+      b.onclick = null;
+    } else {
+      b.textContent = '☁ 开启多设备同步';
+      b.classList.remove('on');
+      b.onclick = () => {
+        const code = prompt('输入同步口令后，网页里加的照片在所有设备都能看到。\n口令在「管理设置 → 云同步」里也能填：');
+        if (!code || !code.trim()) return;
+        cloudSetToken(code);
+        toast('正在连接云端…');
+        cloudPull(true).then(got => {
+          if (got) { toast('已连接，照片会自动同步到所有设备'); }
+          else if (CLOUD.status === 'ok') { cloudPushNow(true); toast('已连接云端'); }
+          else { toast('连不上：' + (CLOUD.lastError || '检查口令或网络')); }
+          const c = $('universeCount'); if (c) c.textContent = wallCountText();
+          updateWallSyncBtn();
+        });
+      };
+    }
   }
   function renderWall() {
     $('finalMessage').textContent = C.finalMessage || '';
     const c = $('universeCount'); if (c) c.textContent = wallCountText();
+    updateWallSyncBtn();
     if (!wallStarted || wallDirty) {
       // 先当场启动（能立即出画面），实在不行再排到下一帧
       if (!startWall()) requestAnimationFrame(startWall);
@@ -973,7 +1011,11 @@
         const cc = $('universeCount'); if (cc) cc.textContent = wallCountText();
         wallDirty = true; startWall();
         const n = urls.filter(Boolean).length;
-        toast(cloudOn() ? `已添加 ${n} 张照片，已同步到云端` : `已添加 ${n} 张照片（仅本机可见）`);
+        if (cloudOn()) {
+          toast(`已添加 ${n} 张照片，正在同步到所有设备`);
+        } else {
+          toast(`已添加 ${n} 张照片（只在这台设备）。想在她手机也看到：去「管理设置 → 云同步」填口令开启`);
+        }
       });
     };
   }

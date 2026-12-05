@@ -9,6 +9,8 @@ let _wallCancel = null;
 
 window.PhotoWall = function (canvas, photos, opts) {
   opts = opts || {};
+  // onDelete(index, item)：放大后点删除按钮时回调，由调用方更新数据并重建墙
+  const onDelete = typeof opts.onDelete === 'function' ? opts.onDelete : null;
   if (_wallCancel) { try { _wallCancel(); } catch (e) { } _wallCancel = null; }
 
   const ctx = canvas.getContext('2d');
@@ -54,6 +56,7 @@ window.PhotoWall = function (canvas, photos, opts) {
   let cards = [];
   let openFrame = { w: 1, h: 1, y: 0 };
   let closeHit = null;
+  let deleteHit = null;
 
   /* ---------------- 图片 ---------------- */
   const entries = items.map((p, i) => {
@@ -301,17 +304,20 @@ window.PhotoWall = function (canvas, photos, opts) {
     ctx.restore();
   }
 
-  function drawClose() {
+  // 右上角两个圆按钮：关闭（×）和删除（垃圾桶）。只有放大时才出现。
+  function drawOpenButtons() {
     const a = clamp((state.open - 0.5) / 0.5, 0, 1);
-    if (!(a > 0.01)) return;
-    const s = 30;
-    const bx = w - 22 - s, by = 22;
-    closeHit = { x: bx, y: by, s };
+    if (!(a > 0.01)) { closeHit = null; deleteHit = null; return; }
+    const s = 32, gap = 10, right = 20, top = 18;
+
+    // 关闭按钮
+    const cxBtn = w - right - s, cyBtn = top;
+    closeHit = { x: cxBtn, y: cyBtn, s };
     ctx.save();
     ctx.globalAlpha = a;
     ctx.beginPath();
-    ctx.arc(bx + s / 2, by + s / 2, s / 2, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,253,248,.92)';
+    ctx.arc(cxBtn + s / 2, cyBtn + s / 2, s / 2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,253,248,.94)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(124,104,74,.28)';
     ctx.lineWidth = 1;
@@ -321,10 +327,47 @@ window.PhotoWall = function (canvas, photos, opts) {
     ctx.lineCap = 'round';
     const p = s * 0.3;
     ctx.beginPath();
-    ctx.moveTo(bx + p, by + p);
-    ctx.lineTo(bx + s - p, by + s - p);
-    ctx.moveTo(bx + s - p, by + p);
-    ctx.lineTo(bx + p, by + s - p);
+    ctx.moveTo(cxBtn + p, cyBtn + p);
+    ctx.lineTo(cxBtn + s - p, cyBtn + s - p);
+    ctx.moveTo(cxBtn + s - p, cyBtn + p);
+    ctx.lineTo(cxBtn + p, cyBtn + s - p);
+    ctx.stroke();
+    ctx.restore();
+
+    // 删除按钮（没有回调时不显示，比如占位卡）
+    if (!onDelete || (items[wrap(state.active, items.length)] || {})._ph) {
+      deleteHit = null;
+      return;
+    }
+    const dx = cxBtn - gap - s, dy = top;
+    deleteHit = { x: dx, y: dy, s };
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.beginPath();
+    ctx.arc(dx + s / 2, dy + s / 2, s / 2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,250,248,.96)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(162,84,63,.42)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // 垃圾桶图标：盖子 + 桶身 + 两条竖线
+    ctx.strokeStyle = '#a2543f';
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    const m = s * 0.28, n = s - m;
+    ctx.beginPath();
+    ctx.moveTo(dx + m, dy + m + 2);
+    ctx.lineTo(dx + n, dy + m + 2);           // 盖
+    ctx.moveTo(dx + s / 2, dy + m - 2);
+    ctx.lineTo(dx + s / 2, dy + m + 2);       // 提手
+    ctx.moveTo(dx + m + 2, dy + m + 4);
+    ctx.lineTo(dx + m + 4, dy + n - 1);
+    ctx.lineTo(dx + n - 4, dy + n - 1);
+    ctx.lineTo(dx + n - 2, dy + m + 4);       // 桶身
+    ctx.moveTo(dx + s / 2 - 3, dy + m + 7);
+    ctx.lineTo(dx + s / 2 - 3, dy + n - 4);
+    ctx.moveTo(dx + s / 2 + 3, dy + m + 7);
+    ctx.lineTo(dx + s / 2 + 3, dy + n - 4);   // 两条纹
     ctx.stroke();
     ctx.restore();
   }
@@ -333,13 +376,16 @@ window.PhotoWall = function (canvas, photos, opts) {
     ctx.clearRect(0, 0, w, h);
     for (const c of cards) drawCard(c);
     drawOpenCaption();
-    drawClose();
+    drawOpenButtons();
     // 调试快照（无头验证用）
     window.__wall = {
       items: items.length, real: real.length,
       active: state.active, open: +state.open.toFixed(3),
       spacing: +metrics.spacing.toFixed(1),
       cardW: +metrics.w.toFixed(1), cardH: +metrics.h.toFixed(1),
+      hasDelete: !!onDelete,
+      closeHit: closeHit, deleteHit: deleteHit,
+      cw: +w.toFixed(1), ch: +h.toFixed(1),
       cards: cards.map(c => ({
         idx: c.idx, x: +c.x.toFixed(1), y: +c.y.toFixed(1),
         w: +c.w.toFixed(1), h: +c.h.toFixed(1),
@@ -458,13 +504,18 @@ window.PhotoWall = function (canvas, photos, opts) {
 
   function onDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
-    if (closeHit) {
-      const p = localPoint(e);
-      if (p.x >= closeHit.x && p.x <= closeHit.x + closeHit.s &&
-        p.y >= closeHit.y && p.y <= closeHit.y + closeHit.s) {
-        close();
-        return;
-      }
+    const p = localPoint(e);
+    if (closeHit && p.x >= closeHit.x && p.x <= closeHit.x + closeHit.s &&
+      p.y >= closeHit.y && p.y <= closeHit.y + closeHit.s) {
+      close();
+      return;
+    }
+    if (deleteHit && p.x >= deleteHit.x && p.x <= deleteHit.x + deleteHit.s &&
+      p.y >= deleteHit.y && p.y <= deleteHit.y + deleteHit.s) {
+      const idx = wrap(state.active, items.length);
+      if (onDelete) onDelete(idx, items[idx]);
+      close();
+      return;
     }
     state.drag = {
       id: e.pointerId, x0: e.clientX, y0: e.clientY,
@@ -491,7 +542,12 @@ window.PhotoWall = function (canvas, photos, opts) {
       return;
     }
     if (e.pointerType === 'mouse') {
-      const c = hit(localPoint(e));
+      const p = localPoint(e);
+      // 放大状态：悬停在按钮上显示手型
+      const onBtn = [closeHit, deleteHit].some(b => b &&
+        p.x >= b.x && p.x <= b.x + b.s && p.y >= b.y && p.y <= b.y + b.s);
+      if (onBtn) { canvas.style.cursor = 'pointer'; return; }
+      const c = hit(p);
       const slot = c ? c.slot : null;
       if (slot !== state.hovered) {
         state.hovered = slot;
