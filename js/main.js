@@ -1821,17 +1821,17 @@
         <div class="ph-sync-txt">这台设备的浏览器已用 <b>${fmtSize(usedB)}</b> / 约 5 MB${localN ? ` · 有 <b>${localN}</b> 张照片只存在这台设备` : ''}${storageFull ? ' · <b>已经存不下了</b>' : ''}</div>
       </div>
       <ul class="ph-legend">
-        <li><span class="ph-tag ok">全设备可见</span>照片文件放在网站文件夹 <code>photos/</code> 里，发布后手机、电脑、她的手机打开都能看到。</li>
-        <li><span class="ph-tag local">仅本机</span>直接在网页里上传的照片只存在当前这台设备的浏览器里，换个设备或清缓存就没了。</li>
+        <li><span class="ph-tag ok">最省事</span>直接在「照片墙」点 <code>＋ 添加照片</code>，点开放大后点右上角垃圾桶就能删。</li>
+        <li><span class="ph-tag ok">全设备可见</span>开启云同步后，网页里加的照片会自动上传到云端，手机、电脑、她的手机打开都能看到。</li>
+        <li><span class="ph-tag local">仅本机</span>没开云同步时，网页上传的照片只存在当前浏览器，换设备或清缓存就没了。</li>
       </ul>
-      <details class="ph-howto"><summary>手机上加的照片，怎么让电脑也能看到？</summary>
+      <details class="ph-howto"><summary>想让所有设备都看到照片？开启云同步（推荐）</summary>
         <ol>
-          <li>手机上打开网站 → 管理设置 → 「备份为 JSON」，把文件发到电脑（微信传给自己）。</li>
-          <li>电脑上双击 <code>D:\\恋爱手册\\添加照片.cmd</code>，把照片拖上去（会自动压缩 + 更新 data.js）。</li>
-          <li>运行 <code>scripts\\build-pages.ps1</code>，再 <code>git commit</code> + <code>git push</code>。</li>
-          <li>等 1~2 分钟，手机和电脑 Ctrl + F5，两边就都有了。</li>
+          <li>在下方「云同步」填入同步口令，点「开启同步」。</li>
+          <li>之后在照片墙加的照片会自动上传云端，其它设备打开网站就会自动拉取到。</li>
+          <li>删除也一样：点开放大 → 点垃圾桶，云端和其它设备会一起更新。</li>
         </ol>
-        <p class="admin-hint">之所以会这样：这是一个纯静态网站，用 GitHub Pages 托管，没有服务器和账号系统。网页里加的任何东西只能存在当前浏览器（localStorage，约 5 MB），照片又特别占地方，所以必须放进网站文件夹再发布，才会对所有人生效。</p>
+        <p class="admin-hint">网站本身是纯静态的，没开云同步时网页里的改动只能存在当前浏览器（约 5 MB）。开启云同步后，内容和照片会存到云端数据库和云存储，所有设备实时共享，不用再碰文件夹和命令行。</p>
       </details>
       <div class="chip-list">${ph.map((x, i) =>
       `<button class="chip chip-photo${isLocalPhoto(x.file) ? ' is-local' : ''}" data-edit="photos:${i}">
