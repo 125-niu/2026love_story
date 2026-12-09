@@ -187,6 +187,22 @@ window.CONFIG = {
     wrongHint: "再想想，答案藏在我们的回忆里～"
   },
 
+  // ── 时间胶囊（写给未来的信，到日期才能拆开）──
+  // { title, from, text, openDate, emoji }
+  capsules: [],
+
+  // ── 我们走过的地图（手绘标记，零外部依赖）──
+  // { place, date, note, x, y }  x/y 是地图上的百分比坐标(0-100)
+  places: [],
+
+  // ── 成就 / 里程碑（解锁式徽章）──
+  // { title, desc, icon, date }  date 空=未解锁
+  achievements: [],
+
+  // ── 双人实时留言板（走云同步的小纸条）──
+  // { from, text, date }
+  notes: [],
+
   // 终章情话
   finalMessage: "宇宙再大，也不过是你回眸时，我眼里的光。",
   footer: "Made with ❤️ & 一点点宇宙的尘埃"

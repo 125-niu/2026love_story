@@ -8,8 +8,8 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>给小檀宝宝的宇宙</title>
-  <link rel="stylesheet" href="css/style.css?v=20261205f">
-  <link rel="stylesheet" href="css/extra.css?v=20261205f">
+  <link rel="stylesheet" href="css/style.css?v=20261206a">
+  <link rel="stylesheet" href="css/extra.css?v=20261206a">
 </head>
 <body>
   <canvas id="starfield"></canvas>
@@ -100,6 +100,15 @@
         <p class="home-date" id="homeDate"></p>
       </section>
 
+      <!-- 时间胶囊 -->
+      <section class="view" id="view-capsules">
+        <p class="section-tag">TIME CAPSULE · 时间胶囊</p>
+        <h2>写给未来某一天的我们</h2>
+        <p class="subtitle">有些话，留到那天再拆开</p>
+        <div class="view-toolbar"><button class="mini-add" data-new="capsules">＋ 封一枚胶囊</button></div>
+        <div class="capsule-list" id="capsuleList"></div>
+      </section>
+
       <!-- 02 恋爱日历（日历 + 纪念日 + 心情 合一） -->
       <section class="view" id="view-calendar">
         <p class="section-tag">CALENDAR · 恋爱日历</p>
@@ -173,6 +182,14 @@
         <p class="final-message" id="finalMessage"></p>
       </section>
 
+      <!-- 走过的地图 -->
+      <section class="view" id="view-places">
+        <p class="section-tag">OUR MAP · 走过的地图</p>
+        <h2>我们一起走过的地方</h2>
+        <div class="view-toolbar"><button class="mini-add" data-new="places">＋ 标一个地方</button></div>
+        <div class="map-wrap" id="mapWrap"></div>
+      </section>
+
       <!-- 05 悄悄话 -->
       <section class="view" id="view-letters">
         <p class="section-tag">LETTERS · 悄悄话</p>
@@ -180,6 +197,18 @@
         <p class="subtitle">有些话，写下来才算数</p>
         <div class="view-toolbar"><button class="mini-add" data-new="letters">＋ 写一封</button></div>
         <div class="letter-list" id="letterList"></div>
+      </section>
+
+      <!-- 留言板 -->
+      <section class="view" id="view-board">
+        <p class="section-tag">NOTES · 留言板</p>
+        <h2>随时给你留一句话</h2>
+        <p class="subtitle">开了云同步，你发了她马上就能看到</p>
+        <div class="board-compose">
+          <textarea id="boardInput" placeholder="想对她说…" rows="3"></textarea>
+          <button class="mini-add" id="boardSend">贴上去</button>
+        </div>
+        <div class="board-list" id="boardList"></div>
       </section>
 
       <!-- 06 恋爱清单 -->
@@ -199,6 +228,15 @@
         <p class="subtitle" id="wishStat"></p>
         <div class="view-toolbar"><button class="mini-add" data-new="wishes">＋ 添一个心愿</button></div>
         <div class="wish-list" id="wishList"></div>
+      </section>
+
+      <!-- 成就徽章 -->
+      <section class="view" id="view-achievements">
+        <p class="section-tag">ACHIEVEMENTS · 成就徽章</p>
+        <h2>我们解锁的每一枚</h2>
+        <p class="subtitle" id="achievementStat"></p>
+        <div class="view-toolbar"><button class="mini-add" data-new="achievements">＋ 加一枚徽章</button></div>
+        <div class="achievement-grid" id="achievementGrid"></div>
       </section>
 
       <!-- 08 我们的歌 -->
@@ -317,11 +355,12 @@
   <div class="confetti" id="confetti"></div>
   <div class="toast" id="toast"></div>
 
-  <script src="cloud-config.js?v=20261205f"></script>
-  <script src="data.js?v=20261205f"></script>
-  <script src="js/placeholder.js?v=20261205f"></script>
-  <script src="js/starfield.js?v=20261205f"></script>
-  <script src="js/gallery.js?v=20261205f"></script>
-  <script src="js/main.js?v=20261205f"></script>
+  <script src="cloud-config.js?v=20261206a"></script>
+  <script src="data.js?v=20261206a"></script>
+  <script src="js/placeholder.js?v=20261206a"></script>
+  <script src="js/starfield.js?v=20261206a"></script>
+  <script src="js/gallery.js?v=20261206a"></script>
+  <script src="js/feature.js?v=20261206a"></script>
+  <script src="js/main.js?v=20261206a"></script>
 </body>
 </html>

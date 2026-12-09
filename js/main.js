@@ -74,7 +74,8 @@
   }
   function normalize(c) {
     ['anniversaries', 'countdowns', 'photos', 'moments', 'moods', 'letters',
-      'checklist', 'wishes', 'songs', 'movies', 'quotes', 'lucks', 'wheelOptions']
+      'checklist', 'wishes', 'songs', 'movies', 'quotes', 'lucks', 'wheelOptions',
+      'capsules', 'places', 'achievements', 'notes']
       .forEach(k => { if (!Array.isArray(c[k])) c[k] = []; });
     c.quiz = c.quiz || {};
     if (!Array.isArray(c.quiz.questions)) c.quiz.questions = [];
@@ -281,17 +282,21 @@
   $('lightbox').onclick = e => { if (e.target === $('lightbox')) $('lightbox').classList.remove('show'); };
 
   /* ---------------- 视图清单 ---------------- */
-  const GROUPS = ['我们的时间', '我们的记忆', '一起做的事', '一起玩'];
+  const GROUPS = ['我们的时间', '我们的记忆', '一起做的事', '一起玩', '惊喜与心意'];
   const VIEWS = [
     { id: 'home', name: '我们的日子', icon: '◷', en: 'OUR DAYS', desc: '在一起之后的每一秒', g: 0 },
     { id: 'calendar', name: '恋爱日历', icon: '▤', en: 'CALENDAR', desc: '日历·纪念日·心情', g: 0 },
     { id: 'memories', name: '恋爱记忆', icon: '❧', en: 'MEMORIES', desc: '点滴攒成一本我们的书', g: 1 },
     { id: 'universe', name: '照片墙', icon: '▤', en: 'PHOTO WALL', desc: '一张一张，都是我们', g: 1 },
+    { id: 'places', name: '走过的地图', icon: '✧', en: 'OUR MAP', desc: '我们一起去过的地方', g: 1 },
     { id: 'letters', name: '悄悄话', icon: '✉', en: 'LETTERS', desc: '想对你说，没说出口', g: 1 },
     { id: 'checklist', name: '恋爱清单', icon: '☑', en: 'BUCKET LIST', desc: '做过和还没做的事', g: 2 },
     { id: 'wishlist', name: '心愿单', icon: '♡', en: 'WISHLIST', desc: '想给你的，想去的', g: 2 },
     { id: 'songs', name: '我们的歌', icon: '♪', en: 'SONGS', desc: '每一首都是一段回忆', g: 2 },
     { id: 'movies', name: '一起看的电影', icon: '▷', en: 'MOVIES', desc: '光暗下来的两小时', g: 2 },
+    { id: 'capsules', name: '时间胶囊', icon: '◈', en: 'TIME CAPSULE', desc: '写给未来的信', g: 4 },
+    { id: 'achievements', name: '成就徽章', icon: '★', en: 'ACHIEVEMENTS', desc: '我们解锁的每一枚', g: 4 },
+    { id: 'board', name: '留言板', icon: '✎', en: 'NOTES', desc: '随时给你留一句话', g: 4 },
     { id: 'quiz', name: '我们的问答', icon: '✦', en: 'QUIZ', desc: '答对全部有惊喜', g: 3 },
     { id: 'memory', name: '记忆翻牌', icon: '▣', en: 'MEMORY', desc: '把照片翻成一对对', g: 3 },
     { id: 'wheel', name: '命运转盘', icon: '✺', en: 'WHEEL', desc: '选不出来就交给宇宙', g: 3 },
@@ -1388,7 +1393,7 @@
     const it = idx >= 0 ? list[idx] : null;
     if (!it) {
       lv.textContent = '—';
-      tx.textContent = '摇一摇，抽今天的签';
+      tx.textContent = '还没有抽';
       stick.classList.remove('open');
       if (btn) btn.textContent = '抽 签';
       return;
@@ -1400,29 +1405,44 @@
     if (pop) { stick.classList.remove('shake'); void stick.offsetWidth; stick.classList.add('shake'); }
   }
 
+  function luckOf(side) {
+    const today = todayStr();
+    C.luckDraws = C.luckDraws || {};
+    const day = C.luckDraws[today];
+    if (day && day[side] != null) return day[side];
+    // 兼容以前存在本机的抽签记录
+    let old = null;
+    try { old = localStorage.getItem(luckKey(side)); } catch (e) { }
+    return (old !== null && old !== '' && old !== undefined) ? +old : -1;
+  }
+
   function renderLuck() {
-    ['me', 'her'].forEach(side => {
-      let saved = null;
-      try { saved = localStorage.getItem(luckKey(side)); } catch (e) { }
-      const has = saved !== null && saved !== undefined && saved !== '';
-      paintLuck(side, has ? +saved : -1);
-    });
+    ['me', 'her'].forEach(side => paintLuck(side, luckOf(side)));
   }
 
   function drawLuck(side) {
     const list = C.lucks || [];
     if (!list.length) return toast('还没有签文，去管理里加几条');
-    let saved = null;
-    try { saved = localStorage.getItem(luckKey(side)); } catch (e) { }
-    if (saved !== null && saved !== '' && saved !== undefined) {
-      paintLuck(side, +saved);
+    if (luckOf(side) >= 0) {
+      paintLuck(side, luckOf(side));
       toast('这一签今天已经抽过了，明天再来');
       return;
     }
     const i = Math.floor(Math.random() * list.length);
+    const today = todayStr();
+    C.luckDraws = C.luckDraws || {};
+    C.luckDraws[today] = C.luckDraws[today] || {};
+    C.luckDraws[today][side] = i;
+    // 只保留最近 30 天，避免配置无限增长
+    const days = Object.keys(C.luckDraws).sort().slice(-30);
+    const trimmed = {};
+    days.forEach(d => { trimmed[d] = C.luckDraws[d]; });
+    C.luckDraws = trimmed;
     try { localStorage.setItem(luckKey(side), String(i)); } catch (e) { }
+    saveConfig();
     paintLuck(side, i, true);
     confetti();
+    if (window.LoveFeatures) window.LoveFeatures.render('luck');
   }
 
   const luckMeBtn = $('luckDrawMe'), luckHerBtn = $('luckDrawHer');
@@ -1531,6 +1551,36 @@
       { k: 'answer', l: '正确答案是第几个（从 0 开始）', t: 'number' }, { k: 'hint', l: '答错时提示' }],
       blank: () => ({ q: '', options: ['选项一', '选项二'], answer: 0, hint: '' }),
       items: () => C.quiz.questions || (C.quiz.questions = [])
+    },
+    capsules: {
+      name: '时间胶囊', label: x => `${x.emoji || '💌'} ${x.title || ''}`,
+      fields: [{ k: 'title', l: '标题' }, { k: 'from', l: '谁写的', t: 'select', opts: ['我', '她'] },
+      { k: 'emoji', l: '封印图标（一个符号）' }, { k: 'openDate', l: '哪天能拆开', t: 'date' },
+      { k: 'text', l: '信的内容', t: 'textarea' }],
+      blank: () => ({ title: '', from: '我', emoji: '💌', openDate: todayStr(), text: '' }),
+      items: () => C.capsules || (C.capsules = [])
+    },
+    places: {
+      name: '去过的地方', label: x => `📍 ${x.place || ''}`,
+      fields: [{ k: 'place', l: '地名' }, { k: 'date', l: '哪天去的', t: 'date' },
+      { k: 'x', l: '地图横向位置 0-100', t: 'number' }, { k: 'y', l: '地图纵向位置 0-100', t: 'number' },
+      { k: 'note', l: '那次我们…', t: 'textarea' }],
+      blank: () => ({ place: '', date: todayStr(), x: 50, y: 50, note: '' }),
+      items: () => C.places || (C.places = [])
+    },
+    achievements: {
+      name: '成就徽章', label: x => `${x.icon || '🏅'} ${x.title || ''}${x.date ? ' ✓' : ''}`,
+      fields: [{ k: 'icon', l: '图标（一个符号）' }, { k: 'title', l: '成就名' },
+      { k: 'desc', l: '达成条件 / 说明', t: 'textarea' }, { k: 'date', l: '达成日期（留空=未解锁）', t: 'date' }],
+      blank: () => ({ icon: '🏅', title: '', desc: '', date: '' }),
+      items: () => C.achievements || (C.achievements = [])
+    },
+    notes: {
+      name: '留言板', label: x => `${x.from || '我'}：${(x.text || '').slice(0, 12)}`,
+      fields: [{ k: 'from', l: '谁留的', t: 'select', opts: ['我', '她'] },
+      { k: 'text', l: '内容', t: 'textarea' }, { k: 'date', l: '时间', t: 'date' }],
+      blank: () => ({ from: '我', text: '', date: todayStr() }),
+      items: () => C.notes || (C.notes = [])
     }
   };
 
@@ -1985,22 +2035,49 @@
   function startUniverseDirty() { if (currentView === 'universe') wallDirty = true; }
 
   /* ---------------- RENDER 映射 ---------------- */
+  // 新功能由 feature.js 渲染；老功能渲染完再让 feature.js 做增强
+  function withFeature(view, base) {
+    return function () {
+      if (base) { try { base(); } catch (e) { console.error(view, e); } }
+      if (window.LoveFeatures) {
+        try { window.LoveFeatures.render(view); } catch (e) { console.error('feature ' + view, e); }
+      }
+    };
+  }
   const RENDER = {
     home: renderHome,
-    calendar: renderCalendar,
-    memories: renderMemories,
+    calendar: withFeature('calendar', renderCalendar),
+    capsules: withFeature('capsules'),
+    memories: withFeature('memories', renderMemories),
     universe: renderWall,
+    places: withFeature('places'),
     letters: renderLetters,
+    board: withFeature('board'),
     checklist: renderChecklist,
     wishlist: renderWishlist,
-    songs: renderSongs,
+    achievements: withFeature('achievements'),
+    songs: withFeature('songs', renderSongs),
     movies: renderMovies,
     quiz: renderQuiz,
     memory: renderMemory,
     wheel: renderWheel,
-    luck: renderLuck,
+    luck: withFeature('luck', renderLuck),
     admin: renderAdmin
   };
+
+  // 给 feature.js 注入工具
+  if (window.LoveFeatures) {
+    window.LoveFeatures.init({
+      config: () => C,
+      saveConfig,
+      toast,
+      editBtn,
+      dispWho,
+      selfTok,
+      todayStr,
+      cloudOn
+    });
+  }
 
   /* ---------------- 启动 ---------------- */
   buildNav();
