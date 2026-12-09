@@ -191,10 +191,6 @@ window.CONFIG = {
   // { title, from, text, openDate, emoji }
   capsules: [],
 
-  // ── 我们走过的地图（手绘标记，零外部依赖）──
-  // { place, date, note, x, y }  x/y 是地图上的百分比坐标(0-100)
-  places: [],
-
   // ── 成就 / 里程碑（解锁式徽章）──
   // { title, desc, icon, date }  date 空=未解锁
   achievements: [],

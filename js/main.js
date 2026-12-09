@@ -75,7 +75,7 @@
   function normalize(c) {
     ['anniversaries', 'countdowns', 'photos', 'moments', 'moods', 'letters',
       'checklist', 'wishes', 'songs', 'movies', 'quotes', 'lucks', 'wheelOptions',
-      'capsules', 'places', 'achievements', 'notes']
+      'capsules', 'achievements', 'notes']
       .forEach(k => { if (!Array.isArray(c[k])) c[k] = []; });
     c.quiz = c.quiz || {};
     if (!Array.isArray(c.quiz.questions)) c.quiz.questions = [];
@@ -326,7 +326,6 @@
     { id: 'calendar', name: '恋爱日历', icon: '▤', en: 'CALENDAR', desc: '日历·纪念日·心情', g: 0 },
     { id: 'memories', name: '恋爱记忆', icon: '❧', en: 'MEMORIES', desc: '点滴攒成一本我们的书', g: 1 },
     { id: 'universe', name: '照片墙', icon: '▤', en: 'PHOTO WALL', desc: '一张一张，都是我们', g: 1 },
-    { id: 'places', name: '走过的地图', icon: '✧', en: 'OUR MAP', desc: '我们一起去过的地方', g: 1 },
     { id: 'letters', name: '悄悄话', icon: '✉', en: 'LETTERS', desc: '想对你说，没说出口', g: 1 },
     { id: 'checklist', name: '恋爱清单', icon: '☑', en: 'BUCKET LIST', desc: '做过和还没做的事', g: 2 },
     { id: 'wishlist', name: '心愿单', icon: '♡', en: 'WISHLIST', desc: '想给你的，想去的', g: 2 },
@@ -1598,14 +1597,6 @@
       blank: () => ({ title: '', from: '我', emoji: '💌', openDate: todayStr(), text: '' }),
       items: () => C.capsules || (C.capsules = [])
     },
-    places: {
-      name: '去过的地方', label: x => `📍 ${x.place || ''}`,
-      fields: [{ k: 'place', l: '地名' }, { k: 'date', l: '哪天去的', t: 'date' },
-      { k: 'x', l: '地图横向位置 0-100', t: 'number' }, { k: 'y', l: '地图纵向位置 0-100', t: 'number' },
-      { k: 'note', l: '那次我们…', t: 'textarea' }],
-      blank: () => ({ place: '', date: todayStr(), x: 50, y: 50, note: '' }),
-      items: () => C.places || (C.places = [])
-    },
     achievements: {
       name: '成就徽章', label: x => `${x.icon || '🏅'} ${x.title || ''}${x.date ? ' ✓' : ''}`,
       fields: [{ k: 'icon', l: '图标（一个符号）' }, { k: 'title', l: '成就名' },
@@ -2088,7 +2079,6 @@
     capsules: withFeature('capsules'),
     memories: withFeature('memories', renderMemories),
     universe: renderWall,
-    places: withFeature('places'),
     letters: renderLetters,
     board: withFeature('board'),
     checklist: renderChecklist,

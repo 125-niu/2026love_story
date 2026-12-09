@@ -1,5 +1,5 @@
 // ============================================================
-// 情感功能扩展包：时间胶囊 / 走过的地图 / 成就徽章 / 留言板
+// 情感功能扩展包：时间胶囊 / 成就徽章 / 留言板
 //                + 共享恋爱签 / 记忆翻页 / 情绪回顾
 // 依赖 main.js 通过 window.LoveFeatures.init(tools) 注入的工具函数。
 // 所有数据都存在 CONFIG 里，走 main.js 现有的云同步，零外部依赖。
@@ -59,58 +59,6 @@
         ${T.editBtn('capsules', i)}
       </article>`;
     }).join('');
-  }
-
-  /* ============ 2. 走过的地图 ============ */
-  function renderPlaces() {
-    const box = $('mapWrap'); if (!box) return;
-    const list = T.config().places || [];
-    // 手绘风格世界地图：几块抽象大陆轮廓 + 网格，零外部依赖
-    const land = [
-      'M8,26 C14,16 26,12 34,18 C38,22 34,30 28,34 C22,38 12,36 8,26 Z',
-      'M28,44 C34,40 38,48 36,60 C34,72 28,80 24,72 C22,62 24,48 28,44 Z',
-      'M44,20 C56,14 72,16 82,22 C88,26 84,34 74,36 C62,38 48,34 44,28 Z',
-      'M56,44 C64,42 72,48 70,60 C68,72 58,76 52,66 C48,58 50,48 56,44 Z',
-      'M78,52 C86,48 94,54 92,66 C90,76 82,78 78,70 Z'
-    ];
-    const pins = list.map((p, i) => {
-      const x = Math.max(2, Math.min(98, Number(p.x) || 50));
-      const y = Math.max(2, Math.min(98, Number(p.y) || 50));
-      return `<g class="map-pin" data-i="${i}" style="cursor:pointer">
-        <circle cx="${x}" cy="${y}" r="4" fill="#a17d3e" stroke="#fffdf8" stroke-width="1.2"/>
-        <circle cx="${x}" cy="${y}" r="8" fill="rgba(161,125,62,.16)"/>
-        <text x="${x}" y="${y - 7}" text-anchor="middle" font-size="4.2" fill="#333d4c">${esc((p.place || '').slice(0, 8))}</text>
-      </g>`;
-    }).join('');
-
-    box.innerHTML = `<div class="map-inner">
-      <svg viewBox="0 0 100 90" preserveAspectRatio="xMidYMid meet" class="map-svg" role="img" aria-label="我们走过的地图">
-        <defs>
-          <pattern id="mapgrid" width="10" height="10" patternUnits="userSpaceOnUse">
-            <path d="M10 0 L0 0 0 10" fill="none" stroke="rgba(124,104,74,.10)" stroke-width=".3"/>
-          </pattern>
-        </defs>
-        <rect width="100" height="90" fill="url(#mapgrid)"/>
-        ${land.map(d => `<path d="${d}" fill="rgba(160,170,155,.22)" stroke="rgba(124,104,74,.22)" stroke-width=".4"/>`).join('')}
-        ${pins}
-      </svg>
-      ${list.length ? '' : '<p class="map-empty">还没有标记地方，点「标一个地方」添加你们的足迹</p>'}
-    </div>
-    <div class="map-list" id="mapList"></div>`;
-
-    const detail = $('mapList');
-    function show(i) {
-      const p = list[i]; if (!p) return;
-      detail.innerHTML = `<div class="map-detail">
-        <div class="md-place">📍 ${esc(p.place || '')} ${T.editBtn('places', i)}</div>
-        <div class="md-date">${fmtDate(p.date)}</div>
-        <div class="md-note">${esc(p.note || '').replace(/\n/g, '<br>')}</div>
-      </div>`;
-    }
-    box.querySelectorAll('.map-pin').forEach(g => {
-      g.addEventListener('click', () => show(+g.dataset.i));
-    });
-    if (list.length) show(0);
   }
 
   /* ============ 3. 成就徽章 ============ */
@@ -293,7 +241,6 @@
   function render(view) {
     if (!T) return;
     if (view === 'capsules') renderCapsules();
-    else if (view === 'places') renderPlaces();
     else if (view === 'achievements') renderAchievements();
     else if (view === 'board') { bindBoard(); renderBoard(); }
     else if (view === 'luck') renderLuckShared();
@@ -305,7 +252,7 @@
   window.LoveFeatures = {
     init(tools) { T = tools; },
     render,
-    renderCapsules, renderPlaces, renderAchievements, renderBoard,
+    renderCapsules, renderAchievements, renderBoard,
     renderLuckShared, upgradeBook, upgradeMood, upgradeSongs
   };
 })();

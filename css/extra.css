@@ -968,19 +968,6 @@
 .cap-lock { font-size: .8rem; color: var(--accent2); letter-spacing: .08em; margin-top: 6px; }
 .capsule.sealed .item-edit { position: absolute; top: 8px; right: 8px; }
 
-/* ---------- 走过的地图 ---------- */
-.map-wrap { width: 100%; max-width: 1000px; }
-.map-inner { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid rgba(124,104,74,.18);
-  background: linear-gradient(160deg, #fbf8f1, #f2eee4); box-shadow: inset 0 1px 0 #fff; }
-.map-svg { display: block; width: 100%; height: min(52vh, 440px); }
-.map-pin:hover circle:first-child { fill: #c89a55; }
-.map-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--silver-500); font-size: .9rem; }
-.map-list { margin-top: 14px; }
-.map-detail { padding: 20px 24px; border-radius: 14px; border: 1px solid rgba(124,104,74,.18); background: rgba(255,253,248,.8); text-align: left; }
-.md-place { font-family: var(--serif); font-size: 1.2rem; color: var(--silver-100); }
-.md-date { font-size: .74rem; color: var(--accent2); margin: 6px 0 10px; }
-.md-note { font-size: .92rem; line-height: 1.9; color: var(--silver-200); }
-
 /* ---------- 成就徽章 ---------- */
 .achievement-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; width: 100%; max-width: 980px; }
 .achievement {
@@ -1035,7 +1022,6 @@
 @media (max-width: 700px) {
   .capsule-list, .achievement-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .capsule { padding: 16px; }
-  .map-svg { height: 300px; }
   .board-compose { flex-direction: column; }
   .board-compose .mini-add { align-self: flex-end; }
 }
