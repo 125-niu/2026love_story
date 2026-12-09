@@ -150,6 +150,44 @@
         ? `${cloudWhen(CLOUD.lastAt)}${CLOUD.lastError ? ' · ' + CLOUD.lastError : ''}`
         : '现在内容只存在这台设备的浏览器里，换设备就看不到。';
     }
+    // 顶部栏 / 总览的全局同步按钮
+    ['topCloudBtn', 'hubCloudBtn'].forEach(id => {
+      const b = $(id); if (!b) return;
+      b.className = 'cloud-pill ' + t.cls;
+      b.textContent = cloudOn()
+        ? (CLOUD.busy ? '☁ 同步中…' : (CLOUD.status === 'ok' ? '☁ 已同步' : '☁ ' + t.txt))
+        : '☁ 未同步' + (id === 'hubCloudBtn' ? ' · 点此开启' : '');
+      b.title = cloudOn()
+        ? `上次同步 ${cloudWhen(CLOUD.lastAt)}。点一下立即同步`
+        : '点此开启云同步，让所有设备共享内容';
+    });
+  }
+
+  // 全局同步按钮：没开就引导开启，开了就手动同步一次
+  function bindGlobalCloudBtns() {
+    ['topCloudBtn', 'hubCloudBtn'].forEach(id => {
+      const b = $(id); if (!b || b.dataset.bound) return;
+      b.dataset.bound = '1';
+      b.onclick = async () => {
+        if (!cloudOn()) {
+          const code = prompt('输入同步口令，开启后所有设备共享内容：');
+          if (!code || !code.trim()) return;
+          cloudSetToken(code);
+          toast('正在连接云端…');
+          const got = await cloudPull(true);
+          if (got) toast('已连接，之后所有改动自动同步');
+          else if (CLOUD.status === 'ok') { await cloudPushNow(true); toast('已连接云端'); }
+          else toast('连不上：' + (CLOUD.lastError || '检查口令或网络'));
+          cloudBadge();
+          if (currentView === 'admin') renderAdmin();
+          return;
+        }
+        // 已开启：手动双向同步（先推本地，再拉云端）
+        await cloudPushNow(true);
+        await cloudPull(true);
+        toast('已同步');
+      };
+    });
   }
 
   async function cloudPull(silent) {
@@ -2084,6 +2122,8 @@
   refreshAll();
   tick(); setInterval(tick, 1000);
   bindUniverseUpload();
+  bindGlobalCloudBtns();
+  cloudBadge();
   cloudWatch();
   if (cloudOn()) cloudPull(true);
 
