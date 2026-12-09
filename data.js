@@ -11,12 +11,6 @@ window.CONFIG = {
   myName: "刘玉衡",
   startDate: "2026-05-06T00:00:00+08:00",
 
-  // 发布设置
-  publish: {
-    port: 8080,
-    herEmail: "2815508480@qq.com"
-  },
-
   // ── 答案门（公开托管时挡住陌生人）──
   accessGate: {
     enabled: true,

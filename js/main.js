@@ -96,7 +96,9 @@
       storageFull = false;
     } catch (e) {
       storageFull = true;
-      toast('这台设备存不下了：照片太多。先点「导出 data.js」把内容带走，再用「添加照片.cmd」把照片放进网站');
+      toast(cloudOn()
+        ? '本机暂存空间不足，正在上传到云端；如果还提示，删几张旧照片再试'
+        : '这台设备存不下了：照片太多。建议开启云同步（照片墙上方 ☁ 按钮），或删几张旧照片');
     }
     cloudPush();
   }
@@ -1641,7 +1643,9 @@
           if (multi) draft[field] = (Array.isArray(draft[field]) ? draft[field] : []).concat(ok);
           else draft[field] = ok[0] || '';
           renderEditorFields();
-          ok.length && toast(`已加入 ${ok.length} 张（仅本机可见）`);
+          ok.length && toast(cloudOn()
+            ? `已加入 ${ok.length} 张，正在同步到所有设备`
+            : `已加入 ${ok.length} 张（只在这台设备，开启云同步可让所有设备看到）`);
         });
       };
     });
@@ -1763,8 +1767,7 @@
     { k: 'quiz.wrongHint', l: '答错提示' },
     { k: 'accessGate.question', l: '答案门问题' },
     { k: 'accessGate.answer', l: '答案' },
-    { k: 'accessGate.hintWrong', l: '答错提示' },
-    { k: 'publish.herEmail', l: '她的邮箱（发布用）' }
+    { k: 'accessGate.hintWrong', l: '答错提示' }
   ];
 
   function getPath(path) {
@@ -1879,7 +1882,7 @@
           <button class="btn-s" id="adminBackup">备份为 JSON</button>
           <label class="btn-s ghost" style="display:inline-flex">导入 JSON<input type="file" accept=".json,application/json" id="adminImport" style="display:none"></label>
         </div>
-        <p class="admin-hint" style="margin-top:14px">改了内容后，点下面的「保存更改」生效；想让所有人看到，还要把「导出 data.js」的文件替换到网站里再发布。</p>
+        <p class="admin-hint" style="margin-top:14px">改了内容后点下面的「保存更改」即可生效。开了云同步的话会自动同步到所有设备，不用手动导出文件。</p>
       </div>`;
 
     // 云同步
@@ -1951,7 +1954,7 @@
     saveConfig();
     start = new Date(C.startDate).getTime(); if (isNaN(start)) start = 0;
     refreshAll(); renderView(currentView);
-    toast('已保存（本机生效）');
+    toast(cloudOn() ? '已保存，正在同步到所有设备' : '已保存（本机生效，开启云同步可让所有设备看到）');
   };
   $('adminExport').onclick = () => {
     const text = 'window.CONFIG = ' + JSON.stringify(C, null, 2) + ';\n';
@@ -1959,7 +1962,7 @@
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'data.js'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    toast('已导出 data.js，替换 website/data.js 后发布即可永久生效');
+    toast('已导出 data.js（备用：换电脑或不开云同步时用；平时开启云同步就不用管它）');
   };
   $('adminReset').onclick = () => {
     if (!confirm('确定恢复为 data.js 里的默认内容？本机所有修改会被清除。')) return;
